@@ -6,6 +6,9 @@ object Texts {
     class Section(val title: String, val lines: List<String>)
 
     const val EMAIL = "adayazilim00@gmail.com"
+    const val sourceURL = "https://github.com/ADA3838/Sesli-Satranc"
+    const val privacyURL = "https://ada3838.github.io/Sesli-Satranc/gizlilik.html"
+    const val termsURL = "https://ada3838.github.io/Sesli-Satranc/kosullar.html"
     const val replayHint = "Sesle ilerle'ye dokununca telefon dinler. Hamleyi tahtanda yap, hazır olunca sıradaki hamle de."
     const val analysisHint = "Puanda artı beyazın, eksi siyahın önde olduğunu gösterir."
 

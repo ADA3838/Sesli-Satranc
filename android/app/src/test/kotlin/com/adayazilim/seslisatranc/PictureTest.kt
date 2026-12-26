@@ -26,6 +26,11 @@ import java.util.Locale
 class PictureTest {
     private val main = shadowOf(Looper.getMainLooper())
 
+    private companion object {
+        /** Beşinci hamlede beyazın belirgin bir yanlışı olan kısa oyun. */
+        const val ITALIAN = "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 d2d3 g8f6 f3e5 c6e5"
+    }
+
     private fun save(screen: Activity, name: String, height: Int = 2340) {
         main.idle()
         val view = screen.window.decorView
@@ -84,6 +89,25 @@ class PictureTest {
             settle()
         }
         save(screen, "oyun$suffix", 3400)
+        // Google Play görüntüleri: 1080x1920
+        screen.model.send("At Fatsa üç")
+        settle()
+        save(screen, "play-1-oyun$suffix", 1920)
+        screen.model.send("en iyi üç hamle")
+        settle()
+        save(screen, "play-2-soru$suffix", 1920)
+        app.archive.save(satranc.FinishedGame(satranc.Side.WHITE, 3, ITALIAN.split(" "), "Oyunu bıraktın.", "d"))
+        val review = open<ReplayActivity>(Intent().putExtra("id", "d").putExtra("analysis", true))
+        val buttons = ArrayList<View>()
+        review.window.decorView.findViewsWithText(buttons, "Sıradaki hamle", View.FIND_VIEWS_WITH_TEXT)
+        repeat(5) {
+            buttons.first { it is android.widget.Button }.performClick()
+            Thread.sleep(2500)
+            main.idle()
+        }
+        save(review, "play-3-analiz$suffix", 1920)
+        save(open<TextActivity>(Intent().putExtra("topic", TextActivity.HELP)), "play-4-yardim$suffix", 1920)
+        save(open<SettingsActivity>(), "play-5-ayarlar$suffix", 1920)
     }
 
     @Test

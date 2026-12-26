@@ -10,3 +10,4 @@ local.properties
 *.p8
 *.mobileprovision
 .env*
+build/

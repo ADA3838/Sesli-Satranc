@@ -174,7 +174,11 @@ ANDROID = {"okuyucu": "TalkBack", "tanima": "telefonundaki hizmetin sahibine, ç
            "iptal": "Aboneliği Google Play'de, Ödemeler ve abonelikler altındaki Abonelikler bölümünden iptal edebilirsin.",
            "ek": "Uygulama dili: Kotlin, Apache 2.0 lisansı."}
 
+SITE = "https://ada3838.github.io/Sesli-Satranc/"  # depo herkese açılınca GitHub Pages'in main dalındaki docs klasöründen
 KISA = {
+    "sourceURL": "https://github.com/ADA3838/Sesli-Satranc",
+    "privacyURL": SITE + "gizlilik.html",
+    "termsURL": SITE + "kosullar.html",
     "replayHint": "Sesle ilerle'ye dokununca telefon dinler. Hamleyi tahtanda yap, hazır olunca sıradaki hamle de.",
     "analysisHint": "Puanda artı beyazın, eksi siyahın önde olduğunu gösterir.",
 }

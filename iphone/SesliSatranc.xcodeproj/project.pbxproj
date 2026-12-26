@@ -9,41 +9,65 @@
 /* Begin PBXBuildFile section */
 		0E4A8079566F2A0ADA8D636E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4C2321BC0DBDD4994C30A24D /* Foundation.framework */; };
 		1A5D298AA88556346999A3F0 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D20F3CE14019EE3A1EA139 /* AppModel.swift */; };
+		27E56F81BEB7A0603C588FED /* Texts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A79FF0050BA691B879B1F55B /* Texts.swift */; };
+		289B5A312D13C0181AB2F647 /* gpl3.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1989DC179C7FCC1AFB1F9935 /* gpl3.txt */; };
+		61D043D974340DF5ED0FE451 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3D2A14BDE4B16B0A2E123F /* Store.swift */; };
 		6204C0F2A0908061C9DA89F4 /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6518CE935B476A793DC0896 /* Voice.swift */; };
+		6EE1D0FB47A802406CBDEDFB /* Denetim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CD3A77B0E33B89DDD6E7ED3 /* Denetim.swift */; };
+		87E9C92DDD7F0DEF31F14BB7 /* Abonelik.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 6C02FAF84010791D0C5D3022 /* Abonelik.storekit */; };
+		8A509C0182B9508EB7F681DE /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABADBB7485A11BBAAD03D4CC /* Settings.swift */; };
+		92BD27EEFD8E8B17905318D6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 60FA72A05281DB7609019B18 /* Assets.xcassets */; };
 		96AC0DD970DB832D6FE7D7C8 /* StockfishEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9106D28B97EBB611FC5B9447 /* StockfishEngine.swift */; };
+		A7AC5740F67EAA0F2E92F7B4 /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BFDF6BB4F983A076D776B47 /* Pages.swift */; };
+		E0AAD7012E266433D0B0794B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4C2321BC0DBDD4994C30A24D /* Foundation.framework */; };
 		E0DB5C548A152D7BC719D5E1 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE93586ACF24EECB300373B5 /* ContentView.swift */; };
+		E767FB5BE33F24E689A35D0E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */; };
+		EAE36235B3E24510A4B1FFF9 /* Games.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF054066602108BF475F7FB2 /* Games.swift */; };
 		ED94A3757651D6071FFB4F5E /* ChessKitEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 361694759D001FA59639C972 /* ChessKitEngine */; };
 		FAE148CFEB77E6AA39232770 /* SatrancCekirdek in Frameworks */ = {isa = PBXBuildFile; productRef = FA54841D0840261EE16ED0C6 /* SatrancCekirdek */; };
-		A7AC5740F67EAA0F2E92F7B4 /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BFDF6BB4F983A076D776B47 /* Pages.swift */; };
-		8A509C0182B9508EB7F681DE /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABADBB7485A11BBAAD03D4CC /* Settings.swift */; };
-		61D043D974340DF5ED0FE451 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3D2A14BDE4B16B0A2E123F /* Store.swift */; };
-		27E56F81BEB7A0603C588FED /* Texts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A79FF0050BA691B879B1F55B /* Texts.swift */; };
-		92BD27EEFD8E8B17905318D6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 60FA72A05281DB7609019B18 /* Assets.xcassets */; };
-		E767FB5BE33F24E689A35D0E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */; };
-		289B5A312D13C0181AB2F647 /* gpl3.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1989DC179C7FCC1AFB1F9935 /* gpl3.txt */; };
-		EAE36235B3E24510A4B1FFF9 /* Games.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF054066602108BF475F7FB2 /* Games.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		DDB6D8CD950580908A46F9FC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0267FA406B25DF4188A7F8AA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 719CBA09FCDFE3077725E20E;
+			remoteInfo = SesliSatranc;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		0C3D2A14BDE4B16B0A2E123F /* Store.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		191F6B4149EB580BBFA49B54 /* SesliSatranc.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SesliSatranc.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1989DC179C7FCC1AFB1F9935 /* gpl3.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = gpl3.txt; sourceTree = "<group>"; };
+		1BFDF6BB4F983A076D776B47 /* Pages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Pages.swift; sourceTree = "<group>"; };
 		25011EBE51E7B4F5E70E5829 /* BENIOKU.md */ = {isa = PBXFileReference; includeInIndex = 1; path = BENIOKU.md; sourceTree = "<group>"; };
 		4C2321BC0DBDD4994C30A24D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		565A160732BAD6378F86BF1B /* Denetim.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Denetim.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		60FA72A05281DB7609019B18 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6C02FAF84010791D0C5D3022 /* Abonelik.storekit */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = Abonelik.storekit; sourceTree = "<group>"; };
+		7CD3A77B0E33B89DDD6E7ED3 /* Denetim.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Denetim.swift; sourceTree = "<group>"; };
 		87D20F3CE14019EE3A1EA139 /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		9106D28B97EBB611FC5B9447 /* StockfishEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockfishEngine.swift; sourceTree = "<group>"; };
 		975F9CED76A4ABC03A388249 /* aglari-kopyala.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = "aglari-kopyala.sh"; sourceTree = "<group>"; };
+		A79FF0050BA691B879B1F55B /* Texts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Texts.swift; sourceTree = "<group>"; };
+		ABADBB7485A11BBAAD03D4CC /* Settings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		AF054066602108BF475F7FB2 /* Games.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Games.swift; sourceTree = "<group>"; };
 		CE93586ACF24EECB300373B5 /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F6518CE935B476A793DC0896 /* Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
-		1BFDF6BB4F983A076D776B47 /* Pages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Pages.swift; sourceTree = "<group>"; };
-		ABADBB7485A11BBAAD03D4CC /* Settings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
-		0C3D2A14BDE4B16B0A2E123F /* Store.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
-		A79FF0050BA691B879B1F55B /* Texts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Texts.swift; sourceTree = "<group>"; };
-		60FA72A05281DB7609019B18 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		1989DC179C7FCC1AFB1F9935 /* gpl3.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = gpl3.txt; sourceTree = "<group>"; };
-		AF054066602108BF475F7FB2 /* Games.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Games.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		C5CC85E7A8D41C744EC8637B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E0AAD7012E266433D0B0794B /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CDD6126E0132FC8CBBEA92F4 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -61,6 +85,7 @@
 			isa = PBXGroup;
 			children = (
 				191F6B4149EB580BBFA49B54 /* SesliSatranc.app */,
+				565A160732BAD6378F86BF1B /* Denetim.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -81,6 +106,7 @@
 				A79F25E4BF020DC523478DA4 /* SesliSatranc */,
 				975F9CED76A4ABC03A388249 /* aglari-kopyala.sh */,
 				25011EBE51E7B4F5E70E5829 /* BENIOKU.md */,
+				D2936151A0B54D4AD6A7BE88 /* Denetim */,
 			);
 			sourceTree = "<group>";
 		};
@@ -112,9 +138,37 @@
 			path = SesliSatranc;
 			sourceTree = "<group>";
 		};
+		D2936151A0B54D4AD6A7BE88 /* Denetim */ = {
+			isa = PBXGroup;
+			children = (
+				7CD3A77B0E33B89DDD6E7ED3 /* Denetim.swift */,
+				6C02FAF84010791D0C5D3022 /* Abonelik.storekit */,
+			);
+			name = Denetim;
+			path = Denetim;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		6DAE152F38B084A2DE7ECC4F /* Denetim */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2C2A5DF9287B4430D29E5A64 /* Build configuration list for PBXNativeTarget "Denetim" */;
+			buildPhases = (
+				067DD1D1DCD402FFD1F4B73C /* Sources */,
+				C5CC85E7A8D41C744EC8637B /* Frameworks */,
+				875E840FD18704C8C6289426 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				326F7B16ED9B364DB0FF68C1 /* PBXTargetDependency */,
+			);
+			name = Denetim;
+			productName = Denetim;
+			productReference = 565A160732BAD6378F86BF1B /* Denetim.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		719CBA09FCDFE3077725E20E /* SesliSatranc */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 776C7DAD0EF7EBCE8C4F8C67 /* Build configuration list for PBXNativeTarget "SesliSatranc" */;
@@ -145,6 +199,11 @@
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					6DAE152F38B084A2DE7ECC4F = {
+						TestTargetID = 719CBA09FCDFE3077725E20E;
+					};
+				};
 			};
 			buildConfigurationList = 690E8DCCCF6C8787041BA7FD /* Build configuration list for PBXProject "SesliSatranc" */;
 			compatibilityVersion = "Xcode 15.0";
@@ -166,6 +225,7 @@
 			projectRoot = "";
 			targets = (
 				719CBA09FCDFE3077725E20E /* SesliSatranc */,
+				6DAE152F38B084A2DE7ECC4F /* Denetim */,
 			);
 		};
 /* End PBXProject section */
@@ -178,6 +238,14 @@
 				92BD27EEFD8E8B17905318D6 /* Assets.xcassets in Resources */,
 				E767FB5BE33F24E689A35D0E /* PrivacyInfo.xcprivacy in Resources */,
 				289B5A312D13C0181AB2F647 /* gpl3.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		875E840FD18704C8C6289426 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87E9C92DDD7F0DEF31F14BB7 /* Abonelik.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -206,6 +274,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		067DD1D1DCD402FFD1F4B73C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6EE1D0FB47A802406CBDEDFB /* Denetim.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		ABAABA7F935561D43F55624C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -223,6 +299,15 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		326F7B16ED9B364DB0FF68C1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SesliSatranc;
+			target = 719CBA09FCDFE3077725E20E /* SesliSatranc */;
+			targetProxy = DDB6D8CD950580908A46F9FC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		069BFD5BA4D7FC633312ACB8 /* Release */ = {
@@ -310,6 +395,22 @@
 			};
 			name = Debug;
 		};
+		4165DF8D8CACFFE3ACF8554F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adayazilim.seslisatranc.denetim;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = SesliSatranc;
+			};
+			name = Debug;
+		};
 		443E5B99F9878FDA0C5D1D7D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -371,6 +472,23 @@
 			};
 			name = Debug;
 		};
+		7564B5E25C794DFBC66CA9BA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adayazilim.seslisatranc.denetim;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = SesliSatranc;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		882CCF042EFB36B51E63876C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -406,6 +524,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		2C2A5DF9287B4430D29E5A64 /* Build configuration list for PBXNativeTarget "Denetim" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7564B5E25C794DFBC66CA9BA /* Release */,
+				4165DF8D8CACFFE3ACF8554F /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		690E8DCCCF6C8787041BA7FD /* Build configuration list for PBXProject "SesliSatranc" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

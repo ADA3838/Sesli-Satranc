@@ -14,7 +14,8 @@ git clone --quiet --depth 1 --branch sf_17 https://github.com/official-stockfish
 cd "$work/stockfish/src"
 export PATH="$tools:$PATH"
 LDFLAGS="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384" \
-  make -j"$(getconf _NPROCESSORS_ONLN)" build ARCH=armv8 COMP=ndk
+  make -j"$(getconf _NPROCESSORS_ONLN)" build ARCH=armv8 COMP=ndk KERNEL=Linux
+# KERNEL=Linux: Mac'te Stockfish'in Makefile'ı Android derlemesine de Mac seçenekleri ekliyor, onlarla derlenmez.
 llvm-strip stockfish
 llvm-readelf -lW stockfish | awk '$1 == "LOAD" { n++; if ($NF != "0x4000") kotu = 1 } END { exit (n && !kotu) ? 0 : 1 }' \
   || { echo "Dosya 16 KB sayfaya uygun çıkmadı."; exit 1; }

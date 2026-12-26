@@ -7,7 +7,7 @@ Görme engelli oyuncuların Stockfish'e karşı Türkçe konuşarak oynadığı 
 
 - `ortak/metinler.py`: tanıtım, yardım, gizlilik ve hakkında metinlerinin tek kaynağı; iki uygulamanın metin
   dosyasını ve `docs` içindeki web sayfalarını üretir.
-- `magaza`: mağaza metinleri, simge ve yayından önce yapılacaklar.
+- `magaza`: mağaza metinleri, simge, görüntüler ve yayın tarifi (`YAYIN.md`).
 
 Abonelik: yeni oyun başlatmak abonelik ister; başlamış oyun abonelik bitse de tamamlanır. Kural
 çekirdekteki `canStart` ile tek yerdedir. Geliştirme (debug) derlemesinde her şey açıktır.

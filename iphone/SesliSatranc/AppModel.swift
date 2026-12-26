@@ -279,6 +279,19 @@ final class AppModel: ObservableObject {
     }
   }
 
+  #if DEBUG
+    /// Mağaza görüntüleri için: sözleri sırayla, bir öncekinin yanıtı bitince gönderir.
+    func play(_ texts: [String]) async {
+      for text in texts {
+        while !isWelcomed || state != .idle {
+          try? await Task.sleep(nanoseconds: 200_000_000)
+          if Task.isCancelled { return }
+        }
+        send(text)
+      }
+    }
+  #endif
+
   private func converse() async {
     state = .listening
     voice.expected = Turkish.expectedPhrases(in: position)

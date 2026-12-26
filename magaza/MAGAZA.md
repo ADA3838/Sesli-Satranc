@@ -15,10 +15,14 @@ Kimlik yayından sonra değişmez.
 
 **Kategori:** Oyunlar, Masa oyunları (ikinci: Strateji)
 
+**Destek adresi:** https://ada3838.github.io/Sesli-Satranc/
+
+**Telif:** 2026 Ada Yazılım
+
 **Açıklama:** aşağıdaki ortak açıklama; {okuyucu} yerine VoiceOver, {mağaza} yerine Apple
 
 **İnceleme notu (App Review, İngilizce):**
-> Sesli Satranç is a voice-controlled chess app in Turkish for blind players. No account is needed. After the introduction, start the free trial, then tap "Konuş" and say "beyaz", then "bir", then "Edirne dört" (pawn to e4). The same words can be typed in the text field instead of spoken. The microphone opens only when the user taps the button or uses the VoiceOver magic tap. The chess engine is Stockfish, licensed under GPLv3; the app's source code is available at the address shown in the About screen.
+> Sesli Satranç is a voice-controlled chess app in Turkish for blind players. No account is needed. After the introduction, start the free trial, then tap "Konuş" and say "beyaz", then "bir", then "Edirne dört" (pawn to e4). The same words can be typed in the text field instead of spoken. The microphone opens only when the user taps the button or uses the VoiceOver magic tap. The chess engine is Stockfish, licensed under GPLv3; the app's source code is available at https://github.com/ADA3838/Sesli-Satranc.
 
 ## Google Play
 
@@ -53,8 +57,9 @@ GİZLİLİK
 
 ABONELİK
 Yeni oyun başlatmak için aylık abonelik gerekir. Yeni abonelere ilk ay ücretsizdir. Deneme bitmeden iptal edilmezse abonelik ücretli sürer ve her ay kendiliğinden yenilenir. İstediğin an {mağaza} hesabından iptal edebilirsin.
-Gizlilik: (adres yayından önce eklenecek)
-Koşullar: (adres yayından önce eklenecek)
+Gizlilik: https://ada3838.github.io/Sesli-Satranc/gizlilik.html
+Koşullar: https://ada3838.github.io/Sesli-Satranc/kosullar.html
+Kaynak kodu: https://github.com/ADA3838/Sesli-Satranc
 
 Rakip olarak Stockfish kullanılır. Stockfish GPLv3 lisanslı özgür bir yazılımdır; onu geliştirenler bu uygulamayı yapmadı ve onaylamadı. Uygulamanın kaynak kodu da GPLv3 ile sunulur.
 
@@ -73,7 +78,7 @@ Uygulama fiyatı ve deneme süresini mağazadan okur; mağazada değişirse uygu
 
 ## Gizlilik ve veri soruları için bilgiler
 
-Yanıtları Isa verir ve gönderir.
+Yanıtları hesap sahibi verir ve gönderir.
 
 - Üyelik, reklam, ölçüm, çökme raporu ve kendi sunucumuz yok. Oyun ve ayarlar yalnız telefonda.
 - **Apple, veri türleri:** geliştirici veri toplamıyor. Ses Apple'ın kendi konuşma tanımasına gidebilir. `PrivacyInfo.xcprivacy` buna göre hazır.
@@ -81,22 +86,17 @@ Yanıtları Isa verir ve gönderir.
 - **Yaş:** şiddet, kumar, sohbet, kullanıcı içeriği ve dış reklam yok. Uygulama içi satın alma var.
 - **Şifreleme:** uygulama kendi şifrelemesini kullanmaz.
 
-## Ekran resmi planı
+## Ekran görüntüleri
 
-1. Oyun ekranı, bir hamleden sonra: "Hamleni söyle, yanıtını dinle"
-2. En iyi üç hamle ve puan: "En iyi hamleyi sor"
-3. Yeni oyun ekranı: "Sekiz seviye, istersen süreli"
-4. Nasıl oynanır: "Bütün sözler tek ekranda"
-5. Ayarlar: "Konuşma hızını seç"
+| Sıra | Ekran | Üstündeki söz | Seçenek metni |
+|---|---|---|---|
+| 1 | Oyun ekranı, bir hamleden sonra | Hamleni söyle, yanıtını dinle | Oyun ekranı: büyük Konuş düğmesi, altında rakibin son hamlesi |
+| 2 | En iyi üç hamle ve puan | En iyi hamleyi sor | En iyi üç hamle, puanlarıyla |
+| 3 | Analiz | Nerede yanlış yaptığını dinle | Bir hamlenin puanı ve oynanabilecek daha iyi hamle |
+| 4 | Yeni oyun (iPhone) ya da Nasıl oynanır | Sekiz seviye, istersen süreli | Yeni oyun ekranı: renk, seviye ve süre |
+| 5 | Ayarlar | Konuşma hızını seç | Ayarlar ekranı: konuşma hızı, işaret sesleri, titreşim |
 
-iPhone resimleri Mac'teki simülatörde, Android resimleri telefonda alınır. Deneme sürümü abonelik ekranını örnek fiyatla gösterir.
+- iPhone: `iphone/ekran-resimleri.sh` simülatörde alır. İki boy: 1320 x 2868 ve 1206 x 2622, saydamlıksız.
+- Android: `gorseller/android` içindeki beş görüntü hazır (1080 x 1920). Uygulamanın gerçek ekranlarıdır, bilgisayarda çizilmiştir.
 
-## Göndermeden önce
-
-- [ ] iPhone kodu Mac'te derlenir, testler çalışır, telefonda denenir
-- [ ] Android Stockfish dosyası `android/stockfish-derle.sh` ile yenilenir (şimdiki dosya 16 KB sayfalı telefonlarda açılmaz; yayın derlemesi bu dosyayla durur)
-- [ ] Android projesi Android Studio'da derlenir, Play aboneliği sınama kanalında denenir
-- [ ] Kaynak kodu, gizlilik ve koşullar sayfaları açılır; adresleri iki `Pages` dosyasındaki `Links` bölümüne yazılır
-- [ ] App Store'un verdiği numara `iphone/SesliSatranc/Pages.swift` içindeki `appID` satırına yazılır (paylaşma ve puan verme bağlantısı)
-- [ ] Sandbox hesabıyla satın alma, iptal ve geri yükleme denenir
-- [ ] VoiceOver ve TalkBack ile ilk açılıştan ilk hamleye kadar gidilir
+Gönderme sırası, tarifler ve açık riskler: `YAYIN.md`.

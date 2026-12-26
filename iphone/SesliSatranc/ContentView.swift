@@ -75,6 +75,9 @@ struct ContentView: View {
       UIApplication.shared.isIdleTimerDisabled = true
       model.prepareVoice()
       if settings.hasSeenIntro { model.start() }
+      #if DEBUG
+        showScene()
+      #endif
     }
     .fullScreenCover(isPresented: .constant(!settings.hasSeenIntro)) {
       IntroView(model: model) {
@@ -101,6 +104,22 @@ struct ContentView: View {
       }
     }
   }
+
+  #if DEBUG
+    /// Mağaza görüntüleri için (`ekran-resimleri.sh`): `-sahne oyun` ile açılınca o ekranı hazırlar.
+    private func showScene() {
+      guard let scene = UserDefaults.standard.string(forKey: "sahne") else { return }
+      let game = ["beyaz", "üç", "Edirne dört", "At Fatsa üç"]
+      switch scene {
+      case "yeni": isChoosing = true
+      case "yardim": page = .help
+      case "ayarlar": page = .settings
+      case "soru": Task { await model.play(game + ["en iyi üç hamle"]) }
+      case "analiz": Task { await model.play(game + ["analiz", "geri"]) }
+      default: Task { await model.play(game) }
+      }
+    }
+  #endif
 
   /// Yanıttaki sorunu çözen ekranı açar.
   @ViewBuilder private var helpButton: some View {

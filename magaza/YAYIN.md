@@ -1,0 +1,110 @@
+# Yayın tarifi
+
+Her satırın başında kimin yapacağı yazar: **Sahip** (hesap sahibi: giriş, beyan, sözleşme), **Mac** (derleyen oturum),
+**Onay** (sahibin o adım için evet demesi gerekir). Betiklerin hiçbiri mağazaya göndermez.
+
+## A. Şimdi yapılabilenler (Mac)
+
+1. **Mac:** `git pull` ile `yayin-hazirligi` dalını al.
+2. **Mac:** `iphone/denetle.sh`. Mağaza derlemesini simülatörde dener: ilk açılış ve izinler; aboneliksiz oyun başlamaması;
+   ücretsiz deneme, ücretin söylenmesi, satın alma, oynama, sürenin bitmesi; Apple'ın erişilebilirlik denetimi. Satın alma
+   `iphone/Denetim/Abonelik.storekit` dosyasıyla yapılır, para ve hesap kullanılmaz.
+   - Abonelik düğmesi hiç çıkmazsa: Xcode'da Denetim şemasının Test > Options bölümünde StoreKit Configuration olarak
+     `Abonelik.storekit` seçili olmalı.
+   - Çıktıdaki `ERISILEBILIRLIK` satırları gözle değerlendirilir.
+   - VoiceOver simülatörde yoktur. Sesle okuma, iki sesin çakışması ve mikrofon yalnız gerçek telefonda görülür.
+3. **Mac:** `iphone/ekran-resimleri.sh`. Görüntülere tek tek bak, sonra depoya ekle.
+4. **Mac:** Android NDK'yı kur (Android Studio > SDK Manager > SDK Tools > NDK), `android/stockfish-derle.sh` çalıştır.
+   Yeni `libstockfish.so` dosyasını depoya ekle. Sonra `./gradlew test`, ardından arm64 emülatörde bir hamle oyna
+   (Stockfish yanıt veriyor mu). Android Studio'nun "16 KB Page Size" emülatör görüntüsü varsa onda da.
+5. **Onay, Mac:** `android/imza-olustur.sh KLASÖR` yükleme anahtarını bir kez oluşturur. Anahtar ve
+   `~/.gradle/gradle.properties` yedeklenir. Anahtar kaybolursa Play Console'dan yenisi istenebilir.
+6. **Mac:** `android/yayin-derle.sh` ile `.aab` dosyasını derle.
+
+## B. Kaynak kodu ve sayfalar
+
+Mağazalar gizlilik adresini gönderimden önce ister, GPL de uygulamayı alan herkese, sınayanlara da, kaynağı sunmayı ister.
+Bu yüzden depo **ilk sınayan uygulamayı almadan hemen önce** açılır.
+
+1. **Mac:** `yayin-hazirligi` dalını `main` ile birleştir, `v1.0` etiketini koy.
+2. **Onay:** GitHub'da Settings > General > Change visibility > Public. Geri alınsa da kopyalanan kod geri gelmez.
+3. **Mac:** Settings > Pages: Deploy from a branch, `main`, `/docs`.
+4. **Mac:** Üç sayfayı ve depoyu, oturum açılmamış bir tarayıcıda aç: `index.html`, `gizlilik.html`, `kosullar.html`.
+
+Geçmiş 26 Aralık 2026'da tarandı: anahtar, parola, imza dosyası, takım kimliği ya da kişisel yol yok. Tek e-posta,
+uygulamada da yazan iletişim adresi. Açmadan önce yeni commit'ler için yeniden bakılır.
+
+## C. App Store
+
+1. **Sahip:** App Store Connect'e giriş. Business bölümünde Paid Apps sözleşmesi, banka ve vergi bilgisi "Active" olmalı;
+   değilse abonelik satılamaz. AB'de satılacaksa tacir (DSA) durumu bildirilmiş olmalı.
+2. **Onay, Mac:** Yeni uygulama kaydı: iOS, "Sesli Satranç", Türkçe, `com.adayazilim.seslisatranc`, SKU `sesli-satranc`.
+   Ad başkasındaysa burada belli olur.
+3. **Mac:** Verilen numarayı `iphone/SesliSatranc/Pages.swift` içindeki `appID`'ye yaz, depoya gönder.
+4. **Mac:** Abonelik grubu ve aboneliği `MAGAZA.md` tablosuna göre taslak olarak gir: fiyat, ilk ay ücretsiz teklif,
+   Türkçe ad, inceleme için abonelik ekranının görüntüsü.
+5. **Mac:** `iphone/yayin-derle.sh TAKIM_KİMLİĞİ`. Betik Release derler, imzalar ve denetler. Apple, Xcode 26 ya da
+   yenisiyle derlenmiş sürüm ister.
+6. **Onay, Mac:** Çıkan `.ipa` dosyasını yükle (Transporter ya da `xcrun altool --upload-app`).
+7. **Mac:** Metinleri, görüntüleri, destek ve gizlilik adresini, inceleme notunu gir. Aboneliği 1.0 sürümüne ekle:
+   ilk abonelik uygulamayla birlikte incelenir.
+8. **Sahip:** Beyanlar: uygulama gizliliği, yaş sınırı soruları, şifreleme sorusu, içerik hakları. Bilgiler `MAGAZA.md` içinde.
+9. **Sahip (önerilir):** TestFlight'tan kurup denemeyi başlatmak. TestFlight'ta satın almadan para alınmaz.
+10. **Onay:** Add for Review, Submit.
+
+## D. Google Play: önce kapalı test
+
+1. **Sahip:** Play Console'a giriş. Hesap 13 Kasım 2023'ten sonra açılmış kişisel hesapsa üretimden önce en az 12 kişi
+   kapalı teste katılmış ve aralıksız 14 gün kalmış olmalı. Kuruluş hesabında ya da daha eski hesapta bu şart yazmıyor.
+2. **Sahip:** Create app: "Sesli Satranç", Türkçe, oyun, ücretsiz (abonelik içeride). İki beyan kutusu (program
+   politikaları, ABD ihracat yasaları) ve Play App Signing koşulu hesap sahibinindir.
+3. **Onay, Mac:** `.aab` dosyasını önce Internal testing'e yükle. Abonelik ancak faturalama izni olan bir dosya
+   yüklendikten sonra oluşturulabilir.
+4. **Mac:** Abonelik `aylik`, temel plan aylık, 49,99 TL, teklif: yeni müşteriye 1 ay ücretsiz. Etkinleştir.
+5. **Mac:** Mağaza sayfası: metinler, simge, öne çıkan görsel, `gorseller/android` görüntüleri ve seçenek metinleri.
+6. **Sahip:** App content: gizlilik adresi, reklam yok, uygulama erişimi (abonelik gerekir, inceleyene açıklama),
+   içerik derecelendirme, hedef yaş, Data safety. Bilgiler `MAGAZA.md` içinde.
+7. **Mac:** Test and release > Testing > Closed testing: kanal oluştur, ülke olarak Türkiye'yi seç. Sınayanları e-posta listesi
+   ya da Google Grubu olarak ekle, geri bildirim adresi `adayazilim00@gmail.com`.
+8. **Sahip:** Sınayanların Google hesabı adresleri. 12 şartı için 15 kişi iyi olur: ayrılan sayılmaz.
+9. **Mac:** Aynı listeyi License testing'e de ekle (Play apps settings > Monetization settings). Listede olmayan sınayandan
+   abonelik ücreti gerçekten alınır.
+10. **Onay:** Kapalı test sürümünü incelemeye gönder. Sürüm notu aşağıda.
+11. **Mac:** Yayınlanınca katılma bağlantısını Testers sekmesinden kopyala. Bağlantı ancak uygulama yayınlanınca görünür.
+12. **Sahip:** Bağlantıyı sınayanlara göndermek. Kişi önce katılır, sonra Play'den kurar.
+13. 14 gün sonra **Sahip:** Dashboard > Apply for production. Sorulanlar: sınayanlar nasıl bulundu, neleri kullandılar, ne
+    dediler ve nasıl toplandı; uygulama kime ne sağlar, ilk yıl beklenen kurulum; teste göre ne değişti, hazır olduğuna nasıl
+    karar verildi. Yanıt çoğunlukla yedi gün içinde gelir. Bunun için sınayan sözleri ve yapılan düzeltmeler not edilir.
+
+### Sürüm notu (kapalı test)
+
+> Sesli Satranç'ın ilk deneme sürümü. Hamleni söyle, Stockfish'in yanıtını dinle.
+> Denemeni istediğimiz: TalkBack açıkken tanıtımdan ilk hamleye kadar gitmek, bir oyunu bitirip Oyunlarım'da Analiz et'e
+> girmek ve orada "sıradaki hamle" diyerek ilerlemek.
+> Anlaşılmayan sözleri ve sorunları Menü'deki Bize yaz düğmesiyle bildirebilirsin.
+
+### Sınayana gönderilecek yazı
+
+> Merhaba, görme engelli oyuncular için sesle oynanan bir satranç uygulaması hazırladık ve denemek için yardımını istiyoruz.
+> Katılmak için şu bağlantıyı aç, katıl, sonra uygulamayı Google Play'den kur: (katılma bağlantısı)
+> Lütfen en az 14 gün katılımdan ayrılma ve uygulamayı birkaç kez kullan. Abonelik ekranı çıkar; deneme listesindeki
+> hesabından ücret alınmaz.
+
+## E. Açık riskler
+
+- **App Store ve GPL:** Stockfish GPLv3'tür ve iPhone'da uygulamanın içine bağlanır. Özgür Yazılım Vakfı, App Store
+  koşullarının GPL ile çeliştiğini savunur. Stockfish kullanan ve kaynağı açık olan Lichess App Store'da yayındadır, yani
+  uygulamada kabul ediliyor; ama Stockfish'in hak sahiplerinden biri itiraz ederse Apple uygulamayı kaldırabilir. Kaynağı
+  açmak bu riski azaltır, sıfırlamaz. Android'de Stockfish ayrı bir programdır, bu çelişki orada yoktur.
+- **Denenmeyenler:** VoiceOver ve TalkBack ile gerçek kullanım, gerçek mikrofonla uzun oyun, gerçek mağaza satın alması,
+  Android'in gerçek bir telefonda çalışması.
+- **Ad:** Google Play'de aynı adlı bir uygulama görüldü. Ad çakışması ret ya da karışıklık getirebilir.
+
+## Kaynaklar (26 Aralık 2026'da okundu)
+
+- Kapalı test ve 12 kişi: https://support.google.com/googleplay/android-developer/answer/14151465
+- Test kanalları: https://support.google.com/googleplay/android-developer/answer/9845334
+- Ücretsiz deneme satın alması: https://support.google.com/googleplay/android-developer/answer/6062777
+- Play görüntüleri: https://support.google.com/googleplay/android-developer/answer/9866151
+- App Store görüntüleri: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+- Apple'ın sürüm şartları: https://developer.apple.com/news/upcoming-requirements/

@@ -9,10 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 
-/** Yayınlanınca doldurulacak adresler; boş olanın düğmesi görünmez. */
 object Links {
-    const val SOURCE = ""
-    const val PRIVACY = ""
     fun store(context: Context) = "https://play.google.com/store/apps/details?id=${context.packageName}"
     fun subscriptions(context: Context) =
         "https://play.google.com/store/account/subscriptions?sku=${PlayStore.PRODUCT}&package=${context.packageName}"
@@ -77,17 +74,18 @@ class TextActivity : Page() {
             PRIVACY -> {
                 title("Gizlilik")
                 sections(Texts.privacy)
-                if (Links.PRIVACY.isNotEmpty()) button("İnternette aç") { openLink(Links.PRIVACY) }
+                button("İnternette aç") { openLink(Texts.privacyURL) }
             }
             TERMS -> {
                 title("Abonelik koşulları")
                 sections(Texts.terms)
+                button("İnternette aç") { openLink(Texts.termsURL) }
             }
             ABOUT -> {
                 title("Hakkında ve lisanslar")
                 sections(Texts.about)
                 paragraph("Sürüm ${packageManager.getPackageInfo(packageName, 0).versionName}")
-                if (Links.SOURCE.isNotEmpty()) button("Kaynak kodunu aç") { openLink(Links.SOURCE) }
+                button("Kaynak kodunu aç") { openLink(Texts.sourceURL) }
                 button("GPLv3 lisansının tamamı (İngilizce)") { open(this, LICENCE) }
             }
             LICENCE -> {

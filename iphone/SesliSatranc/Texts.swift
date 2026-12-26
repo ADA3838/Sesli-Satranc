@@ -9,6 +9,9 @@ enum Texts {
   }
 
   static let email = "adayazilim00@gmail.com"
+  static let sourceURL = "https://github.com/ADA3838/Sesli-Satranc"
+  static let privacyURL = "https://ada3838.github.io/Sesli-Satranc/gizlilik.html"
+  static let termsURL = "https://ada3838.github.io/Sesli-Satranc/kosullar.html"
   static let replayHint = "Sesle ilerle'ye dokununca telefon dinler. Hamleyi tahtanda yap, hazır olunca sıradaki hamle de."
   static let analysisHint = "Puanda artı beyazın, eksi siyahın önde olduğunu gösterir."
 

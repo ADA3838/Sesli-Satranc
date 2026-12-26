@@ -2,12 +2,9 @@ import SatrancCekirdek
 import StoreKit
 import SwiftUI
 
-/// Yayınlanınca doldurulacak adresler; boş olanın düğmesi görünmez.
 enum Links {
-  /// App Store Connect'in verdiği sayı, örneğin "1234567890".
+  /// App Store Connect'in verdiği sayı, örneğin "1234567890"; boşsa puan verme düğmesi görünmez.
   static let appID = ""
-  static let source = ""
-  static let privacy = ""
 
   static var store: URL? { appID.isEmpty ? nil : URL(string: "https://apps.apple.com/app/id\(appID)") }
   static var review: URL? { store.flatMap { URL(string: $0.absoluteString + "?action=write-review") } }
@@ -37,6 +34,8 @@ extension View {
 struct TextPage: View {
   let title: String
   let sections: [Texts.Section]
+  /// Aynı metnin internetteki yeri.
+  var address: String?
 
   var body: some View {
     ScrollView {
@@ -45,6 +44,9 @@ struct TextPage: View {
           Text(section.title).font(.title2.bold()).padding(.top, 8)
             .accessibilityAddTraits(.isHeader)
           ForEach(section.lines, id: \.self) { Text($0).font(.body) }
+        }
+        if let url = address.flatMap({ URL(string: $0) }) {
+          Link("İnternette aç", destination: url).buttonStyle(.bordered).controlSize(.large)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,7 +76,7 @@ struct AboutView: View {
       }
       Section {
         Text("Sürüm \(Links.version)")
-        if let url = URL(string: Links.source) { Link("Kaynak kodunu aç", destination: url) }
+        if let url = URL(string: Texts.sourceURL) { Link("Kaynak kodunu aç", destination: url) }
         NavigationLink("GPLv3 lisansının tamamı (İngilizce)") { LicenceView() }
       }
     }
@@ -131,9 +133,11 @@ struct MenuView: View {
           Button("Tanıtımı yeniden göster") { isIntroShown = true }
         }
         Section {
-          NavigationLink("Gizlilik") { TextPage(title: "Gizlilik", sections: Texts.privacy) }
+          NavigationLink("Gizlilik") {
+            TextPage(title: "Gizlilik", sections: Texts.privacy, address: Texts.privacyURL)
+          }
           NavigationLink("Abonelik koşulları") {
-            TextPage(title: "Abonelik koşulları", sections: Texts.terms)
+            TextPage(title: "Abonelik koşulları", sections: Texts.terms, address: Texts.termsURL)
           }
           NavigationLink("Hakkında ve lisanslar") { AboutView() }
         }
@@ -267,9 +271,11 @@ struct SubscriptionPage: View {
         Button("Daha önce abone oldum, geri yükle") { run { await store.restore() } }
         Button("Aboneliği yönet ya da iptal et") { isManaging = true }
         NavigationLink("Abonelik koşulları") {
-          TextPage(title: "Abonelik koşulları", sections: Texts.terms)
+          TextPage(title: "Abonelik koşulları", sections: Texts.terms, address: Texts.termsURL)
         }
-        NavigationLink("Gizlilik") { TextPage(title: "Gizlilik", sections: Texts.privacy) }
+        NavigationLink("Gizlilik") {
+          TextPage(title: "Gizlilik", sections: Texts.privacy, address: Texts.privacyURL)
+        }
       }
       .buttonStyle(.bordered)
       .controlSize(.large)

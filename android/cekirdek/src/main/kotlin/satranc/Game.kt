@@ -21,7 +21,44 @@ data class Reply(
     val spokenDetails: List<String> = emptyList(),
     /** Bu yanıtla yeni bir oyun başladıysa seçimleri. */
     val started: GameChoice? = null,
+    /** Yeni oyun için abonelik gerekiyor: ekran abonelik düğmesini gösterir. */
+    val needsSubscription: Boolean = false,
 )
+
+/** Yarım kalan oyun; uygulama kapansa da kaldığı yerden sürsün diye saklanır. Süreler saniyedir. */
+data class SavedGame(
+    val side: Side,
+    val level: Int,
+    val moves: List<String>,
+    val control: TimeControl? = null,
+    val playerLeft: Double = 0.0,
+    val engineLeft: Double = 0.0,
+) {
+    /** "1|white|3|10|5|583.2|590.0|e2e4 e7e5"; süresiz oyunda dakika 0. */
+    fun encoded(): String = listOf(
+        "1", if (side == Side.WHITE) "white" else "black", level, control?.minutes ?: 0, control?.increment ?: 0,
+        playerLeft, engineLeft, moves.joinToString(" "),
+    ).joinToString("|")
+
+    companion object {
+        /** Bozuk ya da tanınmayan kayıtta null. */
+        fun decode(text: String): SavedGame? {
+            val f = text.split("|")
+            if (f.size != 8 || f[0] != "1") return null
+            val side = when (f[1]) {
+                "white" -> Side.WHITE
+                "black" -> Side.BLACK
+                else -> return null
+            }
+            val minutes = f[3].toIntOrNull() ?: return null
+            return SavedGame(
+                side, f[2].toIntOrNull()?.takeIf { it in 1..8 } ?: return null, f[7].split(" ").filter { it.isNotEmpty() },
+                if (minutes > 0) TimeControl(minutes, f[4].toIntOrNull() ?: return null) else null,
+                f[5].toDoubleOrNull() ?: return null, f[6].toDoubleOrNull() ?: return null,
+            )
+        }
+    }
+}
 
 sealed interface ClockEvent {
     data class Warning(val text: String) : ClockEvent
@@ -75,6 +112,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
         class AskSide(val setup: Setup) : Pending
         class AskLevel(val setup: Setup) : Pending
         object ConfirmResign : Pending
+        object ConfirmContinue : Pending
     }
 
     private class Level(val skill: Int, val depth: Int, val milliseconds: Int)
@@ -92,6 +130,10 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
     /** Her hamleden sonra verilecek bilgiler ve hamle onayı. */
     var preferences = Preferences()
 
+    /** false: abonelik yok, yeni oyun başlatılamaz. Sürmekte olan oyun yine de sonuna kadar oynanır. */
+    @Volatile
+    var canStart = true
+
     private class Detail(val text: String, val delivery: Delivery, val isNew: Boolean)
 
     private var details = emptyList<Detail>()
@@ -103,7 +145,16 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
     private val board: Board get() = analysis ?: game
     private val position: Position get() = board.position
 
-    fun welcome(): Reply {
+    fun welcome(saved: SavedGame? = null): Reply {
+        if (saved != null && restore(saved)) {
+            pending = Pending.ConfirmContinue
+            return say(
+                "Yarım kalan oyunun var: seviye $level, ${Phrases.name(player)} sensin, " +
+                    "${position.fullmove}. hamledesin. Devam edelim mi?",
+                question = true,
+            )
+        }
+        if (!canStart) return offer("Sesli satranç, rakibin Stockfish. ")
         pending = Pending.AskSide(Setup())
         return say(
             "Sesli satranç, rakibin Stockfish. Beyaz mı, siyah mı, rastgele mi olmak istersin? " +
@@ -111,6 +162,34 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
             question = true,
         )
     }
+
+    /** Saklanacak yarım oyun; oyun başlamadıysa ya da bittiyse null. */
+    fun saved(now: Double = nowSeconds()): SavedGame? {
+        if (result != null || game.moves.isEmpty() || game.position.turn != player) return null
+        val clock = clock
+        return SavedGame(
+            player, level, game.moves.map { it.uci }, clock?.control, clock?.left(now) ?: 0.0, clock?.engine ?: 0.0,
+        )
+    }
+
+    private fun restore(saved: SavedGame): Boolean {
+        val board = Board()
+        for (uci in saved.moves) {
+            val move = Move.of(uci)?.takeIf { it in board.position.legalMoves } ?: return false
+            board.push(move)
+        }
+        if (board.moves.isEmpty() || board.position.turn != saved.side || board.position.legalMoves.isEmpty()) return false
+        if (saved.control != null && saved.playerLeft <= 0) return false
+        game = board
+        player = saved.side
+        level = saved.level
+        clock = saved.control?.let { Clock(it, saved.playerLeft, saved.engineLeft) }
+        return true
+    }
+
+    private fun offer(intro: String = ""): Reply = say(
+        "${intro}Yeni oyun için abonelik gerekiyor.",
+    ).copy(needsSubscription = true)
 
     /** Ses tanımanın bulduğu seçenekler, en olasısı başta. heardAt: kişinin sustuğu an. */
     fun handle(hypotheses: List<String>, heardAt: Double = nowSeconds()): Reply {
@@ -130,7 +209,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
      * Oyun sürerken sorulan "doğru mu?" gibi sorular süreyi durdurmaz.
      */
     fun startClock(now: Double = nowSeconds()) {
-        val isChoosingGame = pending is Pending.AskSide || pending is Pending.AskLevel
+        val isChoosingGame = pending is Pending.AskSide || pending is Pending.AskLevel || pending is Pending.ConfirmContinue
         if (result == null && analysis == null && !isChoosingGame && position.turn == player && game.moves.size >= 2) {
             clock?.run(now)
         }
@@ -289,6 +368,19 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
                 isNo -> say("Tamam, oyuna devam. Sıra sende.")
                 else -> null
             }
+            Pending.ConfirmContinue -> when {
+                isYes -> {
+                    updateDetails()
+                    val last = Phrases.move(game.moves.last(), game.positions[game.index - 1])
+                    say("Rakibin son hamlesi: $last. ${turnText()}")
+                }
+                isNo -> {
+                    game = Board()
+                    clock = null
+                    prepare(Setup())
+                }
+                else -> null
+            }
         }
     }
 
@@ -360,6 +452,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
             it.push(move)
             return showAnalysis()
         }
+        if (!canStart && game.moves.isEmpty()) return offer()
         val mine = Phrases.move(move, position)
         push(move)
         result?.let { return say("$mine. $it") }
@@ -420,6 +513,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
 
     /** Eksik ayarları sorar, hepsi tamamsa oyunu başlatır. */
     private fun prepare(setup: Setup): Reply {
+        if (!canStart) return offer()
         analysis = null
         if (setup.side == null) {
             pending = Pending.AskSide(setup)
@@ -491,7 +585,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
     private fun run(command: Command): Reply = when (command) {
         is Command.NewGame -> {
             val setup = Setup(command.side, command.level, command.clock)
-            if (game.moves.isNotEmpty() && result == null) {
+            if (canStart && game.moves.isNotEmpty() && result == null) {
                 pending = Pending.ConfirmNew(setup)
                 say("Bu oyun bitecek. Yeni oyuna başlayayım mı?", question = true)
             } else {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zemin">#000000</color>
+    <color name="yazi">#FFFFFF</color>
+    <color name="ikinci_yazi">#CCCCCC</color>
+    <color name="dugme">#1F5FD0</color>
+    <color name="dinliyor">#C62828</color>
+    <color name="dusunuyor">#5F5F5F</color>
+</resources>

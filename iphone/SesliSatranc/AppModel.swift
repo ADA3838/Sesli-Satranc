@@ -1,5 +1,6 @@
 import SatrancCekirdek
 import SwiftUI
+import UIKit
 
 /// Yeni oyun ekranındaki seçimler; en son nasıl seçildiyse öyle saklanır.
 struct Choices: Codable, Equatable {
@@ -32,6 +33,8 @@ struct Choices: Codable, Equatable {
 @MainActor
 final class AppModel: ObservableObject {
   enum State { case idle, listening, thinking, speaking }
+  /// Yanıtın altında, sorunu çözen ekranı açan düğme.
+  enum Help { case subscription, microphone }
 
   @Published private(set) var state = State.idle
   @Published private(set) var heard = ""
@@ -49,15 +52,32 @@ final class AppModel: ObservableObject {
   /// Rakibin hamlesi söylendi, ek bilgiler okunuyor: oyuncunun süresi işler.
   private var isReadingDetails = false
   @Published private(set) var isAnalysis = false
+  @Published private(set) var help: Help?
   /// "Sen 9:32, rakip 10:00"; süresiz oyunda boş.
   @Published private(set) var clock = ""
 
+  private let settings = AppSettings.shared
+  private let store = Store.shared
   private let voice = Voice()
   private let engine = StockfishEngine()
   private lazy var game = Game(engine: engine, level: choices.level)
   private var conversation: Task<Void, Never>?
   private var started = false
+  private var isPrepared = false
+  private var isWelcomed = false
+  /// Tanıtım ve Ayarlar ekranlarının okuduğu.
+  private var reading: Task<Void, Never>?
 
+  /// Uygulama açılınca: ses ve mağaza hazırlanır, tanıtım da bu sesle okunur.
+  func prepareVoice() {
+    guard !isPrepared else { return }
+    isPrepared = true
+    try? voice.prepare()
+    store.onChange = { [weak self] in self?.storeChanged() }
+    store.start()
+  }
+
+  /// Tanıtım bitince ya da daha önce görüldüyse hemen.
   func start() {
     guard !started else { return }
     started = true
@@ -104,14 +124,78 @@ final class AppModel: ObservableObject {
     await game.setPreferences(choices.preferences)
     await game.setAnnouncer { [weak self] text in await self?.announce(text) }
     do {
-      try await voice.prepare()
       try await engine.start()
-      await deliver(await game.welcome())
+      // Abonelik telefondaki kayıttan okunur; gecikirse kişi en çok iki saniye bekler.
+      for _ in 0..<20 where store.state == .unknown {
+        try await Task.sleep(nanoseconds: 100_000_000)
+      }
+      await game.setCanStart(store.state != .none)
+      isWelcomed = true
+      await deliver(await game.welcome(settings.savedGame))
     } catch StockfishEngine.Failure.networksMissing {
       await tell("Stockfish'in veri dosyaları uygulamada yok. Projeyi yeniden derlemek gerekiyor.")
     } catch {
       await tell("Uygulama hazırlanamadı. Kapatıp yeniden aç.")
     }
+  }
+
+  /// Abonelik durumu öğrenildi ya da değişti.
+  private func storeChanged() {
+    guard isWelcomed else { return }
+    Task { await game.setCanStart(store.state != .none) }
+  }
+
+  /// Oyun ekranına dönüldü. Bu arada abone olan kişi hemen oynamaya başlayabilsin.
+  func returned() {
+    guard isWelcomed, help == .subscription, store.state == .active,
+      state == .idle || state == .speaking
+    else { return }
+    interrupt()
+    state = .thinking
+    conversation = Task {
+      await game.setCanStart(true)
+      await deliver(await game.welcome())
+    }
+  }
+
+  // MARK: Oyun dışındaki ekranlar
+
+  /// VoiceOver kapalıyken ekranı uygulama okur; açıkken iki ses birden konuşmaz.
+  func read(_ text: String) {
+    if !UIAccessibility.isVoiceOverRunning { sample(text) }
+  }
+
+  func sample(_ text: String) {
+    reading?.cancel()
+    reading = Task { await voice.say(text) }
+  }
+
+  func stopReading() {
+    guard reading != nil else { return }
+    reading?.cancel()
+    reading = nil
+    voice.stopSpeaking()
+  }
+
+  /// Başka bir ekran açılıyor: süren konuşma kesilir, dinleme kapanır.
+  func quiet() {
+    switch state {
+    case .speaking:
+      interrupt()
+      state = .idle
+    case .listening: voice.discardListening()
+    case .idle, .thinking: break
+    }
+  }
+
+  func setPreferences(_ new: Preferences) {
+    choices.preferences = new
+    Task { await game.setPreferences(new) }
+  }
+
+  /// Yarım oyunu saklar; uygulama kapatılsa da bir sonraki açılışta sürer.
+  private func keep() async {
+    if isWelcomed { settings.savedGame = await game.saved() }
   }
 
   /// Büyük düğme ve iki parmakla çift dokunma. Mikrofon yalnız böyle açılır, kendisi kapanır.
@@ -134,6 +218,8 @@ final class AppModel: ObservableObject {
   /// Uygulama arkaya geçti: mikrofon kapanır.
   func leave() {
     if state == .listening { voice.discardListening() }
+    // Rakip düşünürken hamle yarımdır; o zaman yanıt gelince saklanır.
+    if state != .thinking { Task { await keep() } }
   }
 
   func comeBack() { voice.resume() }
@@ -167,7 +253,15 @@ final class AppModel: ObservableObject {
         Turkish.pauseBeforeClosing(after: $0, in: position, isAnswer: isAsking)
       }
     } catch Voice.Failure.notAllowed {
-      return await tell("Mikrofon ve konuşma tanıma izni gerekiyor. Ayarlar'dan izin verebilirsin.")
+      help = .microphone
+      return await tell(
+        "Mikrofon ya da konuşma tanıma izni kapalı. Aşağıdaki düğmeyle izin sayfasını açabilir ya da hamleni yazabilirsin."
+      )
+    } catch Voice.Failure.notSupported {
+      return await tell("Bu iPhone Türkçe konuşmayı tanıyamıyor. Hamleni yazarak oynayabilirsin.")
+    } catch Voice.Failure.unavailable {
+      return await tell(
+        "Konuşma tanıma şu an çalışmıyor. İnternet bağlantını denetle ya da hamleni yaz.")
     } catch {
       return await tell("Şu an dinleyemiyorum. Biraz sonra yeniden dene.")
     }
@@ -191,12 +285,18 @@ final class AppModel: ObservableObject {
       choices.increment = started.clock?.increment ?? 0
     }
     isAsking = reply.isQuestion
+    help = reply.needsSubscription ? .subscription : nil
+    await keep()
+    if Task.isCancelled { return }
     if reply.isUnclear {
       voice.signalUnclear()
       state = .idle
       return
     }
-    await tell(reply.text, then: reply.spokenDetails)
+    // Ücret ve deneme süresi, düğmeye dokunmadan önce burada da söylenir.
+    let cost = store.offer?.sentence ?? "Ücretini abonelik ekranında görebilirsin."
+    await tell(
+      reply.needsSubscription ? "\(reply.text) \(cost)" : reply.text, then: reply.spokenDetails)
   }
 
   private func tell(_ text: String, then details: [String] = []) async {

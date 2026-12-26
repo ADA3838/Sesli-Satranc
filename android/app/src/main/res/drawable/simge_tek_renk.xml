@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piyon ve ses dalgaları; aslı magaza/gorseller/simge.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.066"
+        android:scaleY="0.066"
+        android:translateX="17.50"
+        android:translateY="25.62">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M424,206a112,112 0 1,0 0.1,0zM321,424h206a25,25 0 0,1 0,50h-206a25,25 0 0,1 0,-50zM362,474h124c6,118 44,190 104,246H258c60,-56 98,-128 104,-246zM252,716h344a30,30 0 0,1 30,30v24a30,30 0 0,1 -30,30H252a30,30 0 0,1 -30,-30v-24a30,30 0 0,1 30,-30z" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="46"
+            android:pathData="M610,236a116,116 0 0,1 0,164M686,160a223,223 0 0,1 0,316M762,84a331,331 0 0,1 0,468" />
+    </group>
+</vector>

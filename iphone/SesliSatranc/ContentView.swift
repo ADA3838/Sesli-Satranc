@@ -9,9 +9,17 @@ struct SesliSatrancApp: App {
 }
 
 struct ContentView: View {
+  enum Page: String, Identifiable {
+    case help, settings, menu, subscription
+    var id: String { rawValue }
+  }
+
   @StateObject private var model = AppModel()
   @State private var typed = ""
   @State private var isChoosing = false
+  @State private var page: Page?
+  @ObservedObject private var settings = AppSettings.shared
+  @ObservedObject private var store = Store.shared
   @Environment(\.scenePhase) private var phase
 
   var body: some View {
@@ -38,19 +46,9 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        HStack {
-          if model.isAnalysis {
-            Button("Geri") { model.send("geri") }
-            Button("İleri") { model.send("ileri") }
-            Button("Oyuna dön") { model.send("oyuna dön") }
-          } else {
-            Button("Yeni oyun") { isChoosing = true }
-            Button("Analiz") { model.send("analiz") }
-            Button("Oyunu bitir", role: .destructive) { model.send("oyunu bitir") }
-          }
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        helpButton
+        gameButtons
+        pageButtons
 
         if !model.clock.isEmpty {
           Text(model.clock)
@@ -75,14 +73,77 @@ struct ContentView: View {
     .onAppear {
       // Fiziksel tahtada oynarken telefona dokunulmaz: ekran kapanırsa uygulama ve saat durur.
       UIApplication.shared.isIdleTimerDisabled = true
-      model.start()
+      model.prepareVoice()
+      if settings.hasSeenIntro { model.start() }
+    }
+    .fullScreenCover(isPresented: .constant(!settings.hasSeenIntro)) {
+      IntroView(model: model) {
+        settings.hasSeenIntro = true
+        model.start()
+      }
     }
     .onChange(of: phase) { new in
-      if new == .active { model.comeBack() } else if new == .background { model.leave() }
+      if new == .active {
+        model.comeBack()
+        model.returned()
+      } else if new == .background { model.leave() }
     }
     .sheet(isPresented: $isChoosing) {
       NewGameView(choices: model.choices) { model.newGame($0) }
     }
+    .sheet(item: $page, onDismiss: model.returned) { page in
+      switch page {
+      case .help: HelpView()
+      case .settings: SettingsView(model: model)
+      case .menu: MenuView(model: model)
+      case .subscription: SubscriptionView(model: model)
+      }
+    }
+  }
+
+  /// Yanıttaki sorunu çözen ekranı açar.
+  @ViewBuilder private var helpButton: some View {
+    switch model.help {
+    case .subscription?:
+      Button(store.offer?.buttonTitle ?? "Aboneliği gör") { open(.subscription) }
+        .buttonStyle(.borderedProminent).controlSize(.large)
+    case .microphone?:
+      Button("İzin sayfasını aç") { Links.openAppSettings() }
+        .buttonStyle(.borderedProminent).controlSize(.large)
+    case nil:
+      EmptyView()
+    }
+  }
+
+  private var gameButtons: some View {
+    HStack {
+      if model.isAnalysis {
+        Button("Geri") { model.send("geri") }
+        Button("İleri") { model.send("ileri") }
+        Button("Oyuna dön") { model.send("oyuna dön") }
+      } else {
+        Button("Yeni oyun") { isChoosing = true }
+        Button("Analiz") { model.send("analiz") }
+        Button("Oyunu bitir", role: .destructive) { model.send("oyunu bitir") }
+      }
+    }
+    .buttonStyle(.bordered)
+    .controlSize(.large)
+  }
+
+  private var pageButtons: some View {
+    HStack {
+      Button("Nasıl oynanır") { open(.help) }
+      Button("Ayarlar") { open(.settings) }
+      Button("Menü") { open(.menu) }
+    }
+    .buttonStyle(.bordered)
+    .controlSize(.large)
+  }
+
+  private func open(_ new: Page) {
+    model.quiet()
+    page = new
   }
 
   private var buttonTitle: String {
@@ -127,19 +188,7 @@ struct NewGameView: View {
             }
           }
         }
-        Section("Her hamleden sonra") {
-          DeliveryPicker(title: "Artı eksi puanı", selection: $choices.preferences.score)
-          DeliveryPicker(title: "En iyi hamleler", selection: $choices.preferences.bestMoves)
-          if choices.preferences.bestMoves != .off {
-            Picker("Kaç hamle", selection: $choices.preferences.bestCount) {
-              ForEach([3, 5], id: \.self) { Text("En iyi \($0) hamle") }
-            }
-          }
-          DeliveryPicker(title: "Açılış adı", selection: $choices.preferences.opening)
-        }
-        Section {
-          Toggle("Hamlemi oynamadan önce sor", isOn: $choices.preferences.confirmsMoves)
-        }
+        PreferenceSections(preferences: $choices.preferences)
         Button("Oyunu başlat") {
           start(choices)
           dismiss()
@@ -154,26 +203,6 @@ struct NewGameView: View {
   /// Sesle "yedi dakika" gibi listede olmayan bir süre seçilmiş olabilir.
   private func options(_ usual: [Int], _ chosen: Int) -> [Int] {
     Set(usual + [chosen]).sorted()
-  }
-}
-
-/// Kapalı, yalnız yazı, yalnız ses ya da ikisi. VoiceOver'da satırda yukarı ya da aşağı kaydırılarak değişir.
-struct DeliveryPicker: View {
-  let title: String
-  @Binding var selection: Delivery
-
-  var body: some View {
-    Picker(title, selection: $selection) {
-      ForEach(Delivery.allCases, id: \.self) { Text($0.title) }
-    }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(title)
-    .accessibilityValue(selection.title)
-    .accessibilityAdjustableAction { direction in
-      let all = Delivery.allCases
-      let next = all.firstIndex(of: selection)! + (direction == .increment ? 1 : -1)
-      if all.indices.contains(next) { selection = all[next] }
-    }
   }
 }
 

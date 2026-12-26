@@ -1,7 +1,7 @@
-# Sesli Satranç, Android denemesi
+# Sesli Satranç, Android
 
 Görme engelli bir oyuncunun Stockfish'e karşı Türkçe konuşarak oynadığı denemenin Android sürümü.
-iPhone denemesinin 26 Aralık 2026 sürümüyle aynı kuralları, sözleri ve özellikleri kullanır.
+iPhone sürümüyle aynı kuralları, sözleri ve özellikleri kullanır.
 
 ## Açmak için
 
@@ -41,8 +41,11 @@ sorulur. Seçimler bir sonraki oyunda hazır gelir.
 
 - Ses tanıma telefonun kendi servisidir, çoğu telefonda Google'ındır. Çevrimdışı Türkçe paketi yoksa
   internet ister ve ses Google'a gider.
-- Resmî Stockfish dosyası 16 KB bellek sayfası kullanan telefonlarda açılmaz. Mağazaya çıkmadan önce
-  Stockfish'i kaynağından yeniden derlemek gerekir.
+- Resmî Stockfish dosyası 16 KB bellek sayfası kullanan telefonlarda açılmaz. Mağaza derlemesinden
+  önce `./stockfish-derle.sh` çalıştırılır (Android NDK ister); eski dosyayla mağaza derlemesi kendisi durur.
+- Debug derlemesinde abonelik istenmez. Mağaza derlemesi fiyatı ve aboneliği Google Play'den sorar.
+- Mağaza imzasının yeri ve parolaları `~/.gradle/gradle.properties` içinde durur (`SESLI_SATRANC_ANAHTAR` ve
+  yanındakiler, `app/build.gradle.kts`), depoya konmaz.
 - İmza dosyası `deneme.keystore` bu depoda yoktur, proje dosyalarındaki Android zip'inin içindedir. Yalnız deneme
   kurulumları içindir. Onsuz derlenen sürüm, telefondaki eski denemenin üstüne kurulmaz; önce eskisini sil.
 
@@ -50,5 +53,5 @@ sorulur. Seçimler bir sonraki oyunda hazır gelir.
 
 Stockfish GPLv3 ile dağıtılır (`LISANS-Stockfish-GPLv3.txt`); bu dosyanın kaynağı:
 https://github.com/official-stockfish/Stockfish/tree/sf_17
-Uygulama başkalarına verilecekse kaynak kodun paylaşılmasına önce karar verilmeli.
+Uygulamanın tamamı GPLv3 ile sunulur.
 Açılış adları github.com/lichess-org/chess-openings listesinden (CC0) alınıp kısmen Türkçeleştirildi.

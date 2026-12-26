@@ -295,4 +295,66 @@ class GameTest {
         assertEquals(Opening("Sicilya Savunması", "Sicilya Savunması, Ejderha Varyantı"), Opening.find(positions))
         assertNull(Opening.find(listOf(Position.START)))
     }
+
+    /** Uygulama kapansa da oyun kaldığı yerden sürer. */
+    @Test
+    fun savedGameContinues() {
+        val game = Game(FakeEngine("e7e5", "b8c6"), 3)
+        assertNull(game.saved())
+        game.says("yeni oyun, seviye üç, beyaz benim, on dakika artı beş saniye")
+        game.says("Edirne dört")
+        val text = game.saved()!!.encoded()
+        val again = Game(FakeEngine("b8c6"))
+        val r = again.welcome(SavedGame.decode(text))
+        assertEquals("Yarım kalan oyunun var: seviye 3, beyaz sensin, 2. hamledesin. Devam edelim mi?", r.text)
+        assertTrue(r.isQuestion)
+        assertEquals("Rakibin son hamlesi: Piyon Edirne beş. Sıra sende.", again.says("evet"))
+        assertEquals("At Fatsa üç. Rakip: At Ceyhan altı.", again.says("at Fatsa üç"))
+        assertTrue(again.clockTimes()!!.first in 590.0..610.0)
+        // Soruya yanıt yerine hamle de söylenebilir.
+        val third = Game(FakeEngine("b8c6"))
+        third.welcome(SavedGame.decode(text))
+        assertEquals("At Fatsa üç. Rakip: At Ceyhan altı.", third.says("at Fatsa üç"))
+        val fourth = Game(FakeEngine())
+        fourth.welcome(SavedGame.decode(text))
+        val no = fourth.handle(listOf("hayır"))
+        assertEquals("Beyaz mı, siyah mı, rastgele mi?", no.text)
+        assertEquals(Position.START, no.position)
+    }
+
+    @Test
+    fun brokenSaveIsIgnored() {
+        for (text in listOf("", "2|white|3|0|0|0|0|e2e4 e7e5", "1|white|9|0|0|0|0|e2e4 e7e5", "1|white|x|0|0|0|0|e2e4")) {
+            assertNull(text, SavedGame.decode(text))
+        }
+        for (moves in listOf("e2e5 e7e5", "e2e4", "f2f3 e7e5 g2g4 d8h4", "")) {
+            val r = Game(FakeEngine()).welcome(SavedGame.decode("1|white|3|0|0|0.0|0.0|$moves"))
+            assertTrue(r.text, r.text.startsWith("Sesli satranç, rakibin Stockfish. Beyaz mı"))
+            assertEquals(Position.START, r.position)
+        }
+    }
+
+    /** Abonelik yoksa yeni oyun başlamaz, ama başlamış oyun bitene kadar oynanır. */
+    @Test
+    fun newGameNeedsSubscription() {
+        val game = Game(FakeEngine("e7e5", "b8c6"))
+        game.canStart = false
+        assertTrue(game.welcome().needsSubscription)
+        assertTrue(game.handle(listOf("yeni oyun, seviye üç, beyaz benim")).needsSubscription)
+        val r = game.handle(listOf("Edirne dört"))
+        assertTrue(r.needsSubscription)
+        assertEquals(Position.START, r.position)
+        assertFalse(game.handle(listOf("yardım")).needsSubscription)
+        game.canStart = true
+        assertFalse(game.welcome().needsSubscription)
+        game.says("beyaz")
+        game.says("bir")
+        game.says("Edirne dört")
+        game.canStart = false
+        assertEquals("At Fatsa üç. Rakip: At Ceyhan altı.", game.says("at Fatsa üç"))
+        val again = game.handle(listOf("yeni oyun"))
+        assertTrue(again.needsSubscription)
+        assertEquals("oyun yerinde durur", 5, again.position.fullmove + 2)
+        assertEquals("Rakip: At Ceyhan altı.", game.says("son hamle"))
+    }
 }

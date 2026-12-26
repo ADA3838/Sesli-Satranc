@@ -1,4 +1,4 @@
-# Sesli Satranç denemesi
+# Sesli Satranç, iPhone
 
 Görme engelli bir oyuncunun Stockfish'e karşı Türkçe konuşarak oynadığı küçük bir iPhone denemesi.
 İnternet yalnız ilk derlemede ve telefonda Türkçe ses tanıma yüklü değilse gerekir.
@@ -10,7 +10,7 @@ Görme engelli bir oyuncunun Stockfish'e karşı Türkçe konuşarak oynadığı
 3. Yukarıdan bir iPhone simülatörü seç ve Run'a bas. İlk derleme Stockfish'in 78 MB veri
    dosyasını da indirir.
 4. Kendi iPhone'unda denemek için hedefin Signing & Capabilities bölümünde takımını seç.
-   Xcode kimliği kabul etmezse `tr.deneme.SesliSatranc` yerine kendi kimliğini yaz.
+   Debug derlemesinde abonelik istenmez; Release derlemesi fiyatı ve aboneliği App Store'dan sorar.
 
 Simülatörde mikrofon sorun çıkarırsa hamleyi alttaki kutuya yaz.
 
@@ -45,12 +45,11 @@ Uygulama emin olmadığı hamleyi oynamaz, önce sorar.
 ## Dosyalar
 
 - `SatrancCekirdek`: kurallar, Türkçe anlama ve oyunun akışı. Testleri `swift test` ile çalışır.
-- `SesliSatranc`: ekran, ses ve Stockfish bağlantısı.
+- `SesliSatranc`: ekranlar, ses, abonelik ve Stockfish bağlantısı. `Texts.swift` elle değiştirilmez, `ortak/metinler.py` üretir.
 - `aglari-kopyala.sh`: Stockfish'in veri dosyalarını indirip uygulamaya koyar.
 
 ## Lisans
 
 Açılış adları github.com/lichess-org/chess-openings listesinden (CC0) alınıp kısmen Türkçeleştirildi.
 
-Stockfish GPLv3 ile, chesskit-engine MIT ile dağıtılır. Uygulama başkalarına verilecekse
-(TestFlight ve App Store dahil) kaynak kodun paylaşılmasına yayından önce karar verilmeli.
+Stockfish GPLv3 ile, chesskit-engine MIT ile dağıtılır. Uygulamanın tamamı GPLv3 ile sunulur.

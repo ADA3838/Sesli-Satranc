@@ -18,12 +18,14 @@ struct Clock {
   private(set) var runningSince: Date?
   private var warned: Set<Int> = []
 
-  init(_ control: TimeControl) {
+  /// player ve engine: yarım kalan oyunda saklanan kalan süreler.
+  init(_ control: TimeControl, player: TimeInterval? = nil, engine: TimeInterval? = nil) {
+    let full = TimeInterval(control.minutes * 60)
     self.control = control
-    player = TimeInterval(control.minutes * 60)
-    engine = player
+    self.player = player ?? full
+    self.engine = engine ?? full
     // Baştan bu kadar süresi olmayan oyunda uyarılmaz.
-    warned = Set(Self.warnings.filter { TimeInterval($0) >= player })
+    warned = Set(Self.warnings.filter { TimeInterval($0) >= self.player })
   }
 
   static let warnings = [60, 30, 10]

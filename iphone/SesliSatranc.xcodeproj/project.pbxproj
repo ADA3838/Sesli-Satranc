@@ -14,6 +14,13 @@
 		E0DB5C548A152D7BC719D5E1 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE93586ACF24EECB300373B5 /* ContentView.swift */; };
 		ED94A3757651D6071FFB4F5E /* ChessKitEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 361694759D001FA59639C972 /* ChessKitEngine */; };
 		FAE148CFEB77E6AA39232770 /* SatrancCekirdek in Frameworks */ = {isa = PBXBuildFile; productRef = FA54841D0840261EE16ED0C6 /* SatrancCekirdek */; };
+		A7AC5740F67EAA0F2E92F7B4 /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BFDF6BB4F983A076D776B47 /* Pages.swift */; };
+		8A509C0182B9508EB7F681DE /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABADBB7485A11BBAAD03D4CC /* Settings.swift */; };
+		61D043D974340DF5ED0FE451 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3D2A14BDE4B16B0A2E123F /* Store.swift */; };
+		27E56F81BEB7A0603C588FED /* Texts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A79FF0050BA691B879B1F55B /* Texts.swift */; };
+		92BD27EEFD8E8B17905318D6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 60FA72A05281DB7609019B18 /* Assets.xcassets */; };
+		E767FB5BE33F24E689A35D0E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */; };
+		289B5A312D13C0181AB2F647 /* gpl3.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1989DC179C7FCC1AFB1F9935 /* gpl3.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +32,13 @@
 		975F9CED76A4ABC03A388249 /* aglari-kopyala.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = "aglari-kopyala.sh"; sourceTree = "<group>"; };
 		CE93586ACF24EECB300373B5 /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F6518CE935B476A793DC0896 /* Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
+		1BFDF6BB4F983A076D776B47 /* Pages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Pages.swift; sourceTree = "<group>"; };
+		ABADBB7485A11BBAAD03D4CC /* Settings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		0C3D2A14BDE4B16B0A2E123F /* Store.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		A79FF0050BA691B879B1F55B /* Texts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Texts.swift; sourceTree = "<group>"; };
+		60FA72A05281DB7609019B18 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		1989DC179C7FCC1AFB1F9935 /* gpl3.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = gpl3.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,6 +96,13 @@
 				87D20F3CE14019EE3A1EA139 /* AppModel.swift */,
 				CE93586ACF24EECB300373B5 /* ContentView.swift */,
 				9106D28B97EBB611FC5B9447 /* StockfishEngine.swift */,
+				1BFDF6BB4F983A076D776B47 /* Pages.swift */,
+				ABADBB7485A11BBAAD03D4CC /* Settings.swift */,
+				0C3D2A14BDE4B16B0A2E123F /* Store.swift */,
+				A79FF0050BA691B879B1F55B /* Texts.swift */,
+				60FA72A05281DB7609019B18 /* Assets.xcassets */,
+				5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */,
+				1989DC179C7FCC1AFB1F9935 /* gpl3.txt */,
 				F6518CE935B476A793DC0896 /* Voice.swift */,
 			);
 			name = SesliSatranc;
@@ -151,6 +172,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				92BD27EEFD8E8B17905318D6 /* Assets.xcassets in Resources */,
+				E767FB5BE33F24E689A35D0E /* PrivacyInfo.xcprivacy in Resources */,
+				289B5A312D13C0181AB2F647 /* gpl3.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -186,6 +210,10 @@
 				1A5D298AA88556346999A3F0 /* AppModel.swift in Sources */,
 				E0DB5C548A152D7BC719D5E1 /* ContentView.swift in Sources */,
 				96AC0DD970DB832D6FE7D7C8 /* StockfishEngine.swift in Sources */,
+				A7AC5740F67EAA0F2E92F7B4 /* Pages.swift in Sources */,
+				8A509C0182B9508EB7F681DE /* Settings.swift in Sources */,
+				61D043D974340DF5ED0FE451 /* Store.swift in Sources */,
+				27E56F81BEB7A0603C588FED /* Texts.swift in Sources */,
 				6204C0F2A0908061C9DA89F4 /* Voice.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -250,24 +278,27 @@
 		2BC0F6ECF11C71E8F75AC002 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Bilgi.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Sesli Satranç";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hamlelerini ve sorularını sesle söyleyebilmen için.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Söylediğin hamleyi anlayabilmek için.";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.board-games";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Sesli Satranç hamlelerini ve sorularını mikrofondan dinler. Mikrofon yalnız sen açınca çalışır.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Sesli Satranç söylediğin hamleyi yazıya çevirip oynamak için konuşma tanımayı kullanır.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = tr.deneme.SesliSatranc;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adayazilim.seslisatranc;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -339,24 +370,27 @@
 		882CCF042EFB36B51E63876C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Bilgi.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Sesli Satranç";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hamlelerini ve sorularını sesle söyleyebilmen için.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Söylediğin hamleyi anlayabilmek için.";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.board-games";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Sesli Satranç hamlelerini ve sorularını mikrofondan dinler. Mikrofon yalnız sen açınca çalışır.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Sesli Satranç söylediğin hamleyi yazıya çevirip oynamak için konuşma tanımayı kullanır.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = tr.deneme.SesliSatranc;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adayazilim.seslisatranc;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;

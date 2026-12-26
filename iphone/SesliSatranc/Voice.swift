@@ -6,8 +6,9 @@ import UIKit
 /// Türkçe konuşur ve dinler.
 @MainActor
 final class Voice: NSObject, AVSpeechSynthesizerDelegate {
-  enum Failure: Error { case notAllowed, unavailable }
+  enum Failure: Error { case notAllowed, notSupported, unavailable }
 
+  private let settings = AppSettings.shared
   private let synthesizer = AVSpeechSynthesizer()
   private var speaking: CheckedContinuation<Void, Never>?
   private var utteranceID: ObjectIdentifier?
@@ -32,7 +33,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     synthesizer.delegate = self
   }
 
-  func prepare() async throws {
+  func prepare() throws {
     let session = AVAudioSession.sharedInstance()
     try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
     try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
@@ -65,6 +66,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     stopSpeaking()
     let utterance = AVSpeechUtterance(string: Phrases.spoken(text))
     utterance.voice = AVSpeechSynthesisVoice(language: "tr-TR")
+    utterance.rate = settings.speed.rate
     // VoiceOver açıkken de uygulama kendi sesiyle konuşur.
     utterance.prefersAssistiveTechnologySettings = false
     let id = ObjectIdentifier(utterance)
@@ -90,10 +92,16 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
   /// Söz anlaşılmadı: konuşmadan, kısa bir ses ve titreşimle.
   func signalUnclear() {
     buzz()
-    AudioServicesPlaySystemSound(1053)
+    signal(1053)
   }
 
-  func buzz() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+  func buzz() {
+    if settings.hasVibration { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+  }
+
+  private func signal(_ sound: SystemSoundID) {
+    if settings.hasSignals { AudioServicesPlaySystemSound(sound) }
+  }
 
   func stopSpeaking() {
     synthesizer.stopSpeaking(at: .immediate)
@@ -125,8 +133,9 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
   func listen(pause: @escaping (String) -> Double) async throws -> [String] {
     stopSpeaking()
     stopListening()
-    guard await Self.isAllowed() else { throw Failure.notAllowed }
-    guard let recognizer, recognizer.isAvailable else { throw Failure.unavailable }
+    guard await Self.askPermission() else { throw Failure.notAllowed }
+    guard let recognizer else { throw Failure.notSupported }
+    guard recognizer.isAvailable else { throw Failure.unavailable }
 
     let request = SFSpeechAudioBufferRecognitionRequest()
     request.shouldReportPartialResults = true
@@ -142,8 +151,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     try audio.start()
 
     // İşaret mikrofon açıldıktan sonra verilir: hemen konuşanın ilk sözü, çoğu kez "at", kaçmasın.
-    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    AudioServicesPlaySystemSound(1113)  // kısa "dinliyorum" sesi
+    if settings.hasVibration { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+    signal(1113)  // kısa "dinliyorum" sesi
 
     self.audio = audio
     isOpen = true
@@ -208,7 +217,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     audio?.stop()
     audio?.inputNode.removeTap(onBus: 0)
     request?.endAudio()
-    AudioServicesPlaySystemSound(1114)  // kısa "mikrofon kapandı" sesi
+    signal(1114)  // kısa "mikrofon kapandı" sesi
     silence = Task { [weak self] in
       try? await Task.sleep(nanoseconds: 500_000_000)
       if !Task.isCancelled { self?.stopListening() }
@@ -236,7 +245,14 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     }
   }
 
-  private nonisolated static func isAllowed() async -> Bool {
+  /// Sormadan bakar.
+  static var hasPermission: Bool {
+    SFSpeechRecognizer.authorizationStatus() == .authorized
+      && AVAudioSession.sharedInstance().recordPermission == .granted
+  }
+
+  /// Daha önce yanıtlandıysa pencere açılmaz. false: ikisinden biri verilmedi.
+  nonisolated static func askPermission() async -> Bool {
     let speech = await withCheckedContinuation {
       (continuation: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
       SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }

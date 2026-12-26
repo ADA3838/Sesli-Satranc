@@ -342,4 +342,88 @@ final class GameTests: XCTestCase {
     XCTAssertEqual(Opening.find(in: positions)?.family, "Sicilya Savunması")
     XCTAssertNil(Opening.find(in: [.start]))
   }
+
+  /// Uygulama kapansa da oyun kaldığı yerden sürer.
+  func testSavedGameContinues() async {
+    let game = Game(engine: FakeEngine("e7e5", "b8c6"), level: 3)
+    var saved = await game.saved()
+    XCTAssertNil(saved)
+    _ = await game.handle(["yeni oyun, seviye üç, beyaz benim, on dakika artı beş saniye"])
+    _ = await game.handle(["Edirne dört"])
+    saved = await game.saved()
+    let text = saved!.encoded
+    XCTAssertEqual(SavedGame(encoded: text), saved)
+    let again = Game(engine: FakeEngine("b8c6"))
+    var r = await again.welcome(SavedGame(encoded: text))
+    XCTAssertEqual(
+      r.text, "Yarım kalan oyunun var: seviye 3, beyaz sensin, 2. hamledesin. Devam edelim mi?")
+    XCTAssertTrue(r.isQuestion)
+    r = await again.handle(["evet"])
+    XCTAssertEqual(r.text, "Rakibin son hamlesi: Piyon Edirne beş. Sıra sende.")
+    r = await again.handle(["at Fatsa üç"])
+    XCTAssertEqual(r.text, "At Fatsa üç. Rakip: At Ceyhan altı.")
+    let times = await again.clockTimes()
+    XCTAssertTrue((590...610).contains(times!.player))
+    // Soruya yanıt yerine hamle de söylenebilir.
+    let third = Game(engine: FakeEngine("b8c6"))
+    _ = await third.welcome(SavedGame(encoded: text))
+    r = await third.handle(["at Fatsa üç"])
+    XCTAssertEqual(r.text, "At Fatsa üç. Rakip: At Ceyhan altı.")
+    let fourth = Game(engine: FakeEngine())
+    _ = await fourth.welcome(SavedGame(encoded: text))
+    r = await fourth.handle(["hayır"])
+    XCTAssertEqual(r.text, "Beyaz mı, siyah mı, rastgele mi?")
+    XCTAssertEqual(r.position, .start)
+  }
+
+  func testBrokenSaveIsIgnored() async {
+    for text in ["", "2|white|3|0|0|0|0|e2e4 e7e5", "1|white|9|0|0|0|0|e2e4 e7e5"] {
+      XCTAssertNil(SavedGame(encoded: text), text)
+    }
+    for moves in ["e2e5 e7e5", "e2e4", "f2f3 e7e5 g2g4 d8h4", ""] {
+      let r = await Game(engine: FakeEngine()).welcome(
+        SavedGame(encoded: "1|white|3|0|0|0.0|0.0|\(moves)"))
+      XCTAssertTrue(r.text.hasPrefix("Sesli satranç, rakibin Stockfish. Beyaz mı"), r.text)
+      XCTAssertEqual(r.position, .start)
+    }
+  }
+
+  /// Abonelik yoksa yeni oyun başlamaz, ama başlamış oyun bitene kadar oynanır.
+  func testNewGameNeedsSubscription() async {
+    let game = Game(engine: FakeEngine("e7e5", "b8c6"))
+    await game.setCanStart(false)
+    var r = await game.welcome()
+    XCTAssertTrue(r.needsSubscription)
+    r = await game.handle(["yeni oyun, seviye üç, beyaz benim"])
+    XCTAssertTrue(r.needsSubscription)
+    r = await game.handle(["Edirne dört"])
+    XCTAssertTrue(r.needsSubscription)
+    XCTAssertEqual(r.position, .start)
+    r = await game.handle(["yardım"])
+    XCTAssertFalse(r.needsSubscription)
+    await game.setCanStart(true)
+    r = await game.welcome()
+    XCTAssertFalse(r.needsSubscription)
+    _ = await game.handle(["beyaz"])
+    _ = await game.handle(["bir"])
+    _ = await game.handle(["Edirne dört"])
+    await game.setCanStart(false)
+    r = await game.handle(["at Fatsa üç"])
+    XCTAssertEqual(r.text, "At Fatsa üç. Rakip: At Ceyhan altı.")
+    r = await game.handle(["yeni oyun"])
+    XCTAssertTrue(r.needsSubscription)
+    XCTAssertEqual(r.position.fullmove, 3)
+  }
+
+  func testPriceSentence() {
+    var offer = Offer(price: "₺49,99", period: .init(1, .month), trial: .init(1, .month))
+    XCTAssertEqual(
+      offer.sentence, "İlk ay ücretsiz. Sonra ayda 49,99 TL, iptal etmezsen kendiliğinden yenilenir.")
+    XCTAssertEqual(offer.buttonTitle, "İlk ay ücretsiz dene")
+    offer.trial = .init(2, .week)
+    XCTAssertEqual(offer.buttonTitle, "İlk 14 gün ücretsiz dene")
+    offer.trial = nil
+    XCTAssertEqual(offer.sentence, "Ücreti ayda 49,99 TL, iptal etmezsen kendiliğinden yenilenir.")
+    XCTAssertEqual(Offer.readable("49,99\u{A0}₺"), "49,99 TL")
+  }
 }

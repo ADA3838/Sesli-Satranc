@@ -41,6 +41,8 @@ public struct Reply: Sendable, Equatable {
   public var spokenDetails: [String]
   /// Bu yanıtla yeni bir oyun başladıysa seçimleri.
   public var started: GameChoice?
+  /// Yeni oyun için abonelik gerekiyor: ekran abonelik düğmesini gösterir.
+  public var needsSubscription = false
 }
 
 /// Yeni oyunun ayarları; nil olanlar sorulur ya da önceki oyundaki gibi kalır.
@@ -88,6 +90,7 @@ public actor Game {
     case askSide(Setup)
     case askLevel(Setup)
     case confirmResign
+    case confirmContinue
   }
 
   private struct Level {
@@ -112,6 +115,8 @@ public actor Game {
   private var level: Int
   private var clock: Clock?
   private var preferences = Preferences()
+  /// false: abonelik yok, yeni oyun başlatılamaz. Sürmekte olan oyun yine de sonuna kadar oynanır.
+  private var canStart = true
   private var details: [(text: String, delivery: Delivery, isNew: Bool)] = []
   private var openingName: String?
   private var pending: Pending?
@@ -135,11 +140,50 @@ public actor Game {
 
   public func setPreferences(_ new: Preferences) { preferences = new }
 
-  public func welcome() -> Reply {
+  public func setCanStart(_ new: Bool) { canStart = new }
+
+  public func welcome(_ saved: SavedGame? = nil) -> Reply {
+    if let saved, restore(saved) {
+      pending = .confirmContinue
+      return say(
+        "Yarım kalan oyunun var: seviye \(level), \(Phrases.name(player)) sensin, "
+          + "\(position.fullmove). hamledesin. Devam edelim mi?", question: true)
+    }
+    if !canStart { return offer("Sesli satranç, rakibin Stockfish. ") }
     pending = .askSide(Setup())
     return say(
       "Sesli satranç, rakibin Stockfish. Beyaz mı, siyah mı, rastgele mi olmak istersin? "
         + "Neler söyleyebileceğini duymak için yardım de.", question: true)
+  }
+
+  /// Saklanacak yarım oyun; oyun başlamadıysa ya da bittiyse nil.
+  public func saved(at now: Date = Date()) -> SavedGame? {
+    guard result == nil, !game.moves.isEmpty, game.position.turn == player else { return nil }
+    return SavedGame(
+      side: player, level: level, moves: game.moves.map(\.uci), control: clock?.control,
+      playerLeft: clock?.left(at: now) ?? 0, engineLeft: clock?.engine ?? 0)
+  }
+
+  private func restore(_ saved: SavedGame) -> Bool {
+    var board = Board()
+    for uci in saved.moves {
+      guard let move = Move(uci: uci), board.position.legalMoves.contains(move) else { return false }
+      board.push(move)
+    }
+    guard !board.moves.isEmpty, board.position.turn == saved.side,
+      !board.position.legalMoves.isEmpty, saved.control == nil || saved.playerLeft > 0
+    else { return false }
+    game = board
+    player = saved.side
+    level = saved.level
+    clock = saved.control.map { Clock($0, player: saved.playerLeft, engine: saved.engineLeft) }
+    return true
+  }
+
+  private func offer(_ intro: String = "") -> Reply {
+    var r = say("\(intro)Yeni oyun için abonelik gerekiyor.")
+    r.needsSubscription = true
+    return r
   }
 
   /// Ses tanımanın bulduğu seçenekler, en olasısı başta. heardAt: kişinin sustuğu an.
@@ -175,7 +219,7 @@ public actor Game {
 
   private var isChoosingGame: Bool {
     switch pending {
-    case .askSide, .askLevel: return true
+    case .askSide, .askLevel, .confirmContinue: return true
     default: return false
     }
   }
@@ -327,6 +371,17 @@ public actor Game {
         return say("Oyun bitti. Hatalarını dinlemek için hatalarım, incelemek için analiz, yeniden oynamak için yeni oyun de.")
       }
       if answer == .no { return say("Tamam, oyuna devam. Sıra sende.") }
+    case .confirmContinue:
+      if answer == .yes {
+        await updateDetails()
+        let last = Phrases.move(game.moves.last!, in: game.positions[game.index - 1])
+        return say("Rakibin son hamlesi: \(last). \(turnText())")
+      }
+      if answer == .no {
+        game = Board()
+        clock = nil
+        return try await prepare(Setup())
+      }
     }
     return nil
   }
@@ -404,6 +459,7 @@ public actor Game {
       analysis!.push(move)
       return try await showAnalysis()
     }
+    if !canStart, game.moves.isEmpty { return offer() }
     let mine = Phrases.move(move, in: position)
     push(move)
     if let over = result { return say("\(mine). \(over)") }
@@ -464,6 +520,7 @@ public actor Game {
 
   /// Eksik ayarları sorar, hepsi tamamsa oyunu başlatır.
   private func prepare(_ setup: Setup) async throws -> Reply {
+    if !canStart { return offer() }
     analysis = nil
     if setup.side == nil {
       pending = .askSide(setup)
@@ -540,7 +597,7 @@ public actor Game {
     switch command {
     case .newGame(let level, let side, let clock):
       let setup = Setup(side: side, level: level, clock: clock)
-      if !game.moves.isEmpty, result == nil {
+      if canStart, !game.moves.isEmpty, result == nil {
         pending = .confirmNew(setup)
         return say("Bu oyun bitecek. Yeni oyuna başlayayım mı?", question: true)
       }

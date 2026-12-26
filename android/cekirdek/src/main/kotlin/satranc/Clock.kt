@@ -4,9 +4,11 @@ package satranc
 data class TimeControl(val minutes: Int, val increment: Int = 0)
 
 /** Süreli oyunun saati. Oyuncunun süresi yalnız uygulama susup sıra ondayken işler. Süreler saniyedir. */
-internal class Clock(val control: TimeControl) {
-    var player = control.minutes * 60.0
-    var engine = player
+internal class Clock(
+    val control: TimeControl,
+    var player: Double = control.minutes * 60.0,
+    var engine: Double = player,
+) {
     var runningSince: Double? = null
         private set
 

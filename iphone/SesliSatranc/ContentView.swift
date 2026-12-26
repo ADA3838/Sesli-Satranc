@@ -224,7 +224,7 @@ struct NewGameView: View {
         .font(.title2.bold())
       }
       .navigationTitle("Yeni oyun")
-      .toolbar { Button("Vazgeç") { dismiss() } }
+      .closable(dismiss, title: "Vazgeç", placement: .automatic)
     }
   }
 
@@ -237,6 +237,7 @@ struct NewGameView: View {
 struct BoardView: View {
   let position: Position
   let lastMove: Move?
+  @ScaledMetric(relativeTo: .largeTitle) private var pieceSize: CGFloat = 34
 
   var body: some View {
     VStack(spacing: 0) {
@@ -255,11 +256,12 @@ struct BoardView: View {
     let piece = position[s]
     let isLast = s == lastMove?.from || s == lastMove?.to
     let base = (s.file + s.rank) % 2 == 0 ? Color.brown : Color(white: 0.9)
-    return ZStack {
-      isLast ? Color.yellow : base
+    // Taş büyük yazı ayarıyla büyür, karesine sığmazsa küçülür; karelerin boyunu değiştirmez.
+    return (isLast ? Color.yellow : base).overlay {
       Text(piece.map(Self.symbol) ?? "")
-        .font(.system(size: 34))
-        .minimumScaleFactor(0.5)
+        .font(.system(size: pieceSize))
+        .lineLimit(1)
+        .minimumScaleFactor(0.1)
         .foregroundStyle(.black)
     }
     .accessibilityElement(children: .ignore)

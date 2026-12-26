@@ -5,6 +5,11 @@ Her satırın başında kimin yapacağı yazar: **Sahip** (hesap sahibi: giriş,
 
 ## A. Şimdi yapılabilenler (Mac)
 
+27 Aralık 2026'da 1'den 6'ya kadar olan adımlar Mac'te yapıldı: simülatör denetimi 3'te 3, 12 görüntü, 16 KB için
+derlenen Stockfish (16 KB bellekli bir aygıtta çalıştırılmadı), imzalı Android paketi 1.0 (5). iPhone paketi App Store
+numarasını bekliyor (C bölümü). Büyük yazı düzeltmesi (tahta taşları, Kapat ve Vazgeç) bundan sonra yazıldı: iPhone
+paketinden önce `iphone/denetle.sh` yeniden çalışır. Titreşim satırı iPhone'un kendi anahtarıdır, yazısı ayara uyar.
+
 1. **Mac:** `git pull` ile `yayin-hazirligi` dalını al.
 2. **Mac:** `iphone/denetle.sh`. Mağaza derlemesini simülatörde dener: ilk açılış ve izinler; aboneliksiz oyun başlamaması;
    ücretsiz deneme, ücretin söylenmesi, satın alma, oynama, sürenin bitmesi; Apple'ın erişilebilirlik denetimi. Satın alma
@@ -33,6 +38,10 @@ Bu yüzden depo **ilk sınayan uygulamayı almadan hemen önce** açılır.
 
 Geçmiş 26 Aralık 2026'da tarandı: anahtar, parola, imza dosyası, takım kimliği ya da kişisel yol yok. Tek e-posta,
 uygulamada da yazan iletişim adresi. Açmadan önce yeni commit'ler için yeniden bakılır.
+
+**Açmadan önce:** Mac'ten gönderilen commit'in yazar satırında sahibin kişisel e-postası var; depo açılınca herkes görür.
+Mac'te bu depo için `git config user.email` GitHub'ın verdiği `noreply` adresi yapılır (GitHub > Settings > Emails),
+`main` dalına o commit'ler bu adresle yeniden yazılıp alınır. `git log --all --format=%ae` çıktısında kişisel adres kalmamalı.
 
 ## C. App Store
 

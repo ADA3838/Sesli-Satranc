@@ -25,8 +25,33 @@ enum Links {
 
 extension View {
   /// Kapat düğmesi olan ayrı bir ekran.
-  func closable(_ dismiss: DismissAction) -> some View {
-    toolbar { ToolbarItem(placement: .cancellationAction) { Button("Kapat") { dismiss() } } }
+  func closable(
+    _ dismiss: DismissAction, title: String = "Kapat",
+    placement: ToolbarItemPlacement = .cancellationAction
+  ) -> some View {
+    modifier(CloseButton(title: title, placement: placement) { dismiss() })
+  }
+}
+
+/// Üst çubuktaki yazılar iPhone'un büyük yazı ayarıyla büyümez; büyük yazıda düğme bu yüzden altta, geniş durur.
+private struct CloseButton: ViewModifier {
+  let title: String
+  let placement: ToolbarItemPlacement
+  let close: () -> Void
+  @Environment(\.dynamicTypeSize) private var size
+
+  func body(content: Content) -> some View {
+    if size.isAccessibilitySize {
+      content.safeAreaInset(edge: .bottom) {
+        Button(action: close) { Text(title).font(.title2.bold()).frame(maxWidth: .infinity) }
+          .buttonStyle(.borderedProminent)
+          .controlSize(.large)
+          .padding()
+          .background(.bar)
+      }
+    } else {
+      content.toolbar { ToolbarItem(placement: placement) { Button(title, action: close) } }
+    }
   }
 }
 

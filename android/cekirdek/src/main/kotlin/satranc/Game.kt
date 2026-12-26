@@ -1,8 +1,6 @@
 // Oyunun akışı: cümleyi al, hamleyi ya da komutu uygula, söylenecek yanıtı döndür.
 package satranc
 
-import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.random.Random
 
 data class Reply(
@@ -739,12 +737,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
     private fun analyse(milliseconds: Int, moves: List<Move> = board.shownMoves, lines: Int = 1): EngineResult =
         engine.search(moves.map { it.uci }, 20, null, milliseconds, lines)
 
-    /** Lichess'teki gibi hep beyazın gözünden: "+1,2" beyaz, "−1,2" siyah önde. */
-    private fun score(line: Line): String {
-        val sign = if (position.turn == Side.WHITE) 1 else -1
-        val mate = line.mate ?: return Phrases.score((line.centipawns ?: 0) * sign)
-        return "${Phrases.name(if (mate * sign > 0) Side.WHITE else Side.BLACK)} ${abs(mate)} hamlede mat ediyor"
-    }
+    private fun score(line: Line): String = Phrases.score(line, position.turn)
 
     // Oyun sonu yorumu
 
@@ -763,18 +756,17 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
             if (best == moves[i]) continue
             val next = positions[i + 1]
             val after = when {
-                next.legalMoves.isNotEmpty() -> 100 - winChance(analyse(200, moves.subList(0, i + 1)))
+                next.legalMoves.isNotEmpty() -> 100 - analyse(200, moves.subList(0, i + 1)).winChance
                 next.isCheck -> 100.0
                 else -> 50.0
             }
-            val drop = winChance(before) - after
-            if (drop >= 5) mistakes += Mistake(i, drop, best)
+            val drop = before.winChance - after
+            if (Phrases.verdict(drop) != null) mistakes += Mistake(i, drop, best)
         }
         if (mistakes.isEmpty()) return say("Belirgin bir hatanı bulmadım.")
         val texts = mistakes.sortedByDescending { it.drop }.take(3).sortedBy { it.index }.map { m ->
             val p = positions[m.index]
-            val how = if (m.drop >= 15) "ciddi bir hataydı" else if (m.drop >= 10) "hataydı" else "zayıf bir hamleydi"
-            "${p.fullmove}. hamlede ${Phrases.move(moves[m.index], p)} $how. Daha iyisi: ${Phrases.move(m.best, p)}."
+            "${p.fullmove}. hamlede ${Phrases.move(moves[m.index], p)} ${Phrases.verdict(m.drop)}. Daha iyisi: ${Phrases.move(m.best, p)}."
         }
         val intro = "${mistakes.size} hatalı hamle buldum" +
             if (mistakes.size > 3) ", en önemli üçü şunlar." else "."
@@ -816,11 +808,5 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
             "atlarım nerede, tahtayı oku, beyaz taşlar, son hamle, tekrar söyle, geri al, hangi açılış, ne kadar sürem kaldı, hatalarım, analiz. " +
             "Yeni oyun için: yeni oyun, seviye beş, siyah benim, on dakika artı beş saniye. " +
             "Oyunu bırakmak için: oyunu bitir. Puanda artı beyazın, eksi siyahın önde olduğunu gösterir."
-
-        /** Sırası gelenin kazanma olasılığı, 0...100. Lichess'in formülü. */
-        fun winChance(r: EngineResult): Double {
-            r.mate?.let { return if (it > 0) 100.0 else 0.0 }
-            return 100 / (1 + exp(-0.00368208 * (r.centipawns ?: 0)))
-        }
     }
 }

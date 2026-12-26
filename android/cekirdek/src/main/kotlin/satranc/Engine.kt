@@ -1,5 +1,7 @@
 package satranc
 
+import kotlin.math.exp
+
 /** Stockfish'in bir hamle için verdiği puan; sırası gelenin gözünden, 100 = bir piyon. */
 data class Line(val move: String, val centipawns: Int? = null, val mate: Int? = null)
 
@@ -10,6 +12,10 @@ data class EngineResult(val bestMove: String, val lines: List<Line>) {
 
     val centipawns: Int? get() = lines.firstOrNull()?.centipawns
     val mate: Int? get() = lines.firstOrNull()?.mate
+
+    /** Sırası gelenin kazanma olasılığı, 0...100. Lichess'in formülü. */
+    val winChance: Double
+        get() = mate?.let { if (it > 0) 100.0 else 0.0 } ?: (100 / (1 + exp(-0.00368208 * (centipawns ?: 0))))
 }
 
 class EngineException(message: String) : Exception(message)

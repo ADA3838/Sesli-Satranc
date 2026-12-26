@@ -9,6 +9,8 @@ enum Texts {
   }
 
   static let email = "adayazilim00@gmail.com"
+  static let replayHint = "Sesle ilerle'ye dokununca telefon dinler. Hamleyi tahtanda yap, hazır olunca sıradaki hamle de."
+  static let analysisHint = "Puanda artı beyazın, eksi siyahın önde olduğunu gösterir."
 
   static let intro = [
     Section(
@@ -84,6 +86,8 @@ enum Texts {
       lines: [
         "Yeni oyun ekranında Biten oyunu kaydet seçiliyse oyun bitince Oyunlarım'a eklenir. Sesle başlatılan oyunda son seçimin geçerlidir.",
         "Oyunlar Oyun 1, Oyun 2 diye sıralanır. Birini açınca Tüm hamleleri dinle oyunu baştan sona okur, Sıradaki hamle her dokunuşta bir hamle okur: önce beyazın, sonra siyahın hamlesi. Oyunu orada silebilirsin.",
+        "Sesle ilerle'ye dokununca ellerin tahtada kalır: hamleyi yap, hazır olunca sıradaki hamle de. Uygulama süre sınırı olmadan bekler. Önceki hamle ve tekrar da diyebilirsin.",
+        "Analiz et, aynı şekilde ilerlerken her hamlenin puanını ve senin yanlışlarını, daha iyi hamleyle birlikte söyler. Puanda artı beyazın, eksi siyahın önde olduğunu gösterir.",
       ]),
     Section(
       title: "Tahtayı sormak",
@@ -126,7 +130,7 @@ enum Texts {
     Section(
       title: "Sesin",
       lines: [
-        "Mikrofon yalnız sen açınca dinler ve kendisi kapanır. Uygulama ses kaydı saklamaz.",
+        "Mikrofon yalnız sen açınca dinler ve kendisi kapanır. Oyunlarım'da Sesle ilerle'ye dokunursan sen durdurana, oyun bitene ya da ekrandan çıkana kadar dinler. Uygulama ses kaydı saklamaz.",
         "Sözünü yazıya telefonunun ses tanıma hizmeti çevirir. Bu işlem telefonda yapılamıyorsa ses Apple'a gider ve onun gizlilik koşulları geçerli olur.",
         "Ada Yazılım sesine ve söylediklerine erişemez.",
       ]),

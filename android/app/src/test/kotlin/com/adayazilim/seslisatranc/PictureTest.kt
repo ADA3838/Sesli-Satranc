@@ -61,6 +61,9 @@ class PictureTest {
         save(open<GamesActivity>(), "oyunlarim$suffix")
         val saved = open<ReplayActivity>(Intent().putExtra("id", "b"))
         save(saved, "kayitli-oyun$suffix", 3200)
+        ReplayActivity.createEngine = { satranc.StockfishProcess(listOf(System.getenv("STOCKFISH")!!)) }
+        val analysis = open<ReplayActivity>(Intent().putExtra("id", "b").putExtra("analysis", true))
+        save(analysis, "analiz$suffix", 3200)
         app.settings.hasSeenIntro = true
         val screen = open<MainActivity>()
         shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance()).onInitListener.onInit(TextToSpeech.SUCCESS)

@@ -90,14 +90,20 @@ public struct Replay {
 
   public mutating func go(to new: Int) { number = min(max(new, 0), count) }
 
+  /// Bu hamledeki yarım hamleler.
+  var halves: Range<Int> { max(0, number * 2 - 2)..<index }
+
   /// "3. hamle. Beyaz: Fil Bolu beş. Siyah: Piyon Ankara altı." Sonda oyunun nasıl bittiği de söylenir.
-  public var text: String {
+  public var text: String { text(notes: [:]) }
+
+  /// notes: yarım hamlenin arkasına, nokta yerine eklenecek söz.
+  func text(notes: [Int: String]) -> String {
     if number == 0 {
       return "Başlangıç. \(Phrases.capitalized(Phrases.name(game.side))) sendin, seviye \(game.level)."
     }
-    let both = (number * 2 - 2..<index).map { i -> String in
+    let both = halves.map { i -> String in
       let side = Phrases.capitalized(Phrases.name(positions[i].turn))
-      return "\(side): \(Phrases.move(moves[i], in: positions[i]))."
+      return "\(side): \(Phrases.move(moves[i], in: positions[i]))\(notes[i] ?? ".")"
     }
     return "\(number). hamle. \(both.joined(separator: " "))" + (isAtEnd ? " \(game.result)" : "")
   }

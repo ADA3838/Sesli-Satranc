@@ -74,6 +74,21 @@ object Phrases {
         return "$sign${tenths / 10},${tenths % 10}"
     }
 
+    /** Lichess'teki gibi hep beyazın gözünden: "+1,2" beyaz, "−1,2" siyah önde. turn: puanlanan konumda sırası gelen. */
+    fun score(line: Line, turn: Side): String {
+        val sign = if (turn == Side.WHITE) 1 else -1
+        val mate = line.mate ?: return score((line.centipawns ?: 0) * sign)
+        return "${name(if (mate * sign > 0) Side.WHITE else Side.BLACK)} ${kotlin.math.abs(mate)} hamlede mat ediyor"
+    }
+
+    /** drop: hamlenin düşürdüğü kazanma olasılığı. Eşit konumda 5 yaklaşık yarım, 10 bir, 15 bir buçuk piyondur. */
+    fun verdict(drop: Double): String? = when {
+        drop >= 15 -> "ciddi bir hataydı"
+        drop >= 10 -> "bir hataydı"
+        drop >= 5 -> "zayıf bir hamleydi"
+        else -> null
+    }
+
     /** Ekrandaki metnin seslendirilecek biçimi: "+1,2" → "artı 1,2" */
     fun spoken(text: String): String = text.replace("+", "artı ").replace("−", "eksi ")
 }

@@ -461,6 +461,47 @@ final class GameTests: XCTestCase {
     XCTAssertNil(FinishedGame(encoded: "1|y|white|3|Pat|"))
   }
 
+  func testReplayCommands() {
+    func of(_ text: String, _ isSettled: Bool = false) -> ReplayCommand? {
+      ReplayCommand.of([text], isSettled: isSettled)
+    }
+    XCTAssertEqual(of("Sıradaki hamle"), .next)
+    XCTAssertEqual(of("tamam şimdi sıra daki hamleyi söyle"), .next)
+    XCTAssertNil(of("sıradaki"), "söz bitmeden konuşulmaz")
+    XCTAssertEqual(of("sıradaki", true), .next)
+    XCTAssertEqual(of("bir önceki hamle"), .previous)
+    XCTAssertEqual(of("tekrar"), .again)
+    XCTAssertNil(ReplayCommand.of([], isSettled: true))
+    for own in ["1. hamle. Beyaz: Piyon Edirne dört, +0,3.", "Sesle ilerle", "Durdur", "Kapat"] {
+      XCTAssertNil(of(own, true), own)
+    }
+  }
+
+  /// Her yarım hamlede puan, yalnız oyuncunun yanlışında yorum; her konum bir kez aranır.
+  func testAnalystNamesMistakes() async throws {
+    let analyst = Analyst(
+      engine: FakeEngine(results: [
+        EngineResult(bestMove: "e7e5", centipawns: -200),
+        EngineResult(bestMove: "e2e4", centipawns: 300),
+        EngineResult(bestMove: "b1c3", centipawns: 30),
+        EngineResult(bestMove: "d8h4", mate: 1),
+      ]),
+      game: FinishedGame(
+        side: .white, level: 2, moves: ["f2f3", "e7e5", "g2g4", "d8h4"], result: "Mat oldun."))
+    var text = try await analyst.text(at: 1)
+    XCTAssertEqual(
+      text,
+      "1. hamle. Beyaz: Piyon Fatsa üç, +2,0. Bu zayıf bir hamleydi. Daha iyisi: Piyon Edirne dört. "
+        + "Siyah: Piyon Edirne beş, +0,3.")
+    for _ in 0..<2 {
+      text = try await analyst.text(at: 2)
+      XCTAssertEqual(
+        text,
+        "2. hamle. Beyaz: Piyon Giresun dört, siyah 1 hamlede mat ediyor. Bu ciddi bir hataydı. "
+          + "Daha iyisi: At Ceyhan üç. Siyah: Vezir Hatay dört, şah mat. Mat oldun.")
+    }
+  }
+
   /// Bir hamlede beyazın ve siyahın hamlesi birlikte okunur.
   func testReplayStepsThroughMoves() {
     var mate = Replay(

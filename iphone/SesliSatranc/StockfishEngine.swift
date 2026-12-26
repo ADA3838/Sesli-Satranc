@@ -13,6 +13,7 @@ actor StockfishEngine: ChessEngine {
   private var engine: Engine?
   private var waiter: CheckedContinuation<EngineResult, Error>?
   private var searchID = 0
+  private var lastSearch: Task<Void, Never>?
   private var hasAnswered = false
   private var collector = LineCollector()
 
@@ -45,6 +46,19 @@ actor StockfishEngine: ChessEngine {
   func search(moves: [String], skill: Int, depth: Int?, milliseconds: Int, lines: Int)
     async throws -> EngineResult
   {
+    // Oyun ve Oyunlarım aynı Stockfish'i kullanır: ikinci arama birincinin bitmesini bekler.
+    let previous = lastSearch
+    let search = Task { () async throws -> EngineResult in
+      if let previous { await previous.value }
+      return try await searchNow(moves, skill, depth, milliseconds, lines)
+    }
+    lastSearch = Task { _ = try? await search.value }
+    return try await search.value
+  }
+
+  private func searchNow(
+    _ moves: [String], _ skill: Int, _ depth: Int?, _ milliseconds: Int, _ lines: Int
+  ) async throws -> EngineResult {
     try await start()
     do {
       return try await run(moves, skill, depth, milliseconds, lines)

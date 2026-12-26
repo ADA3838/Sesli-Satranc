@@ -2,8 +2,14 @@ package com.adayazilim.seslisatranc
 
 import android.Manifest
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Bundle
 import android.os.Looper
+import android.speech.RecognitionService
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,10 +31,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSpeechRecognizer
 import org.robolectric.shadows.ShadowTextToSpeech
 import satranc.Delivery
 import satranc.FinishedGame
 import satranc.Side
+import satranc.StockfishProcess
 import java.util.Locale
 
 /** Oyun dışındaki ekranlar. */
@@ -244,5 +253,136 @@ class PageTest {
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(20))
         assertEquals(listOf("1. hamle", "2. hamle"), spoken().drop(before).map { it.substringBefore(". Beyaz") })
         assertTrue("Tüm hamleleri dinle" in page.texts())
+    }
+
+    private fun pass(milliseconds: Long) =
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(milliseconds))
+
+    private val recognizer get() = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+    private fun words(vararg texts: String) =
+        Bundle().apply { putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(*texts)) }
+
+    private fun addRecognizer() {
+        val name = ComponentName(app.packageName, "Taniyici")
+        shadowOf(app.packageManager).addOrUpdateService(
+            ServiceInfo().apply {
+                packageName = name.packageName
+                this.name = name.className
+            },
+        )
+        shadowOf(app.packageManager).addIntentFilterForService(name, IntentFilter(RecognitionService.SERVICE_INTERFACE))
+    }
+
+    /** Söz gelene kadar sınırsız bekler, konuşurken dinlemez, dinlerken ekrandaki adları komut sanmaz. */
+    @Test
+    fun savedGameAdvancesByVoice() {
+        addRecognizer()
+        saveGames()
+        shadowOf(app).denyPermissions(Manifest.permission.RECORD_AUDIO)
+        val controller = open<ReplayActivity>(Intent().putExtra("id", "a"))
+        val page = controller.get()
+        voiceReady()
+        page.press("Sesle ilerle")
+        assertEquals(Manifest.permission.RECORD_AUDIO, shadowOf(page).lastRequestedPermission.requestedPermissions[0])
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        page.onRequestPermissionsResult(1, arrayOf(Manifest.permission.RECORD_AUDIO), intArrayOf(0))
+        pass(100)
+        assertTrue("dinlerken uygulama susar", spoken().isEmpty())
+        assertTrue(page.texts().none { it == "Sıradaki hamle" || "sıradaki" in it.lowercase() })
+
+        // Android her birkaç saniyede bir dinlemeyi bitirir: yeniden açılır, süre sınırı yoktur.
+        repeat(100) {
+            val old = recognizer
+            shadowOf(old).triggerOnError(SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+            pass(150)
+            assertFalse(old == recognizer)
+        }
+        shadowOf(recognizer).triggerOnPartialResults(words("piyonu koydum"))
+        pass(100)
+        assertTrue(spoken().isEmpty())
+        shadowOf(recognizer).triggerOnPartialResults(words("sıradaki"))
+        pass(100)
+        assertTrue("söz bitmeden konuşulmaz", spoken().isEmpty())
+        val heardBy = recognizer
+        shadowOf(heardBy).triggerOnPartialResults(words("sıradaki hamle"))
+        assertEquals("1. hamle. Beyaz: Piyon Edirne dört. Siyah: Piyon Edirne beş.", spoken().single())
+        assertEquals("konuşurken mikrofon kapalı", heardBy, recognizer)
+        pass(3000)
+        assertFalse("söz bitince yeniden dinler", heardBy == recognizer)
+
+        shadowOf(recognizer).triggerOnResults(words("tekrar"))
+        assertEquals(2, spoken().size)
+        assertTrue(spoken().last().startsWith("1. hamle."))
+        pass(3000)
+        page.press("Durdur")
+        val stopped = recognizer
+        pass(60_000)
+        assertEquals("durdurulunca dinlemez", stopped, recognizer)
+        assertTrue("Sıradaki hamle" in page.texts())
+
+        page.press("Sesle ilerle")
+        shadowOf(recognizer).triggerOnResults(words("sıradaki hamle"))
+        assertEquals("2. hamle. Beyaz: At Fatsa üç. Oyunu bıraktın.", spoken().last())
+        pass(3000)
+        assertFalse("oyun bitince dinleme de biter", "Durdur" in page.texts())
+
+        page.press("Sesle ilerle")
+        val open = recognizer
+        controller.pause().stop()
+        pass(60_000)
+        assertEquals("ekrandan çıkınca dinlemez", open, recognizer)
+    }
+
+    /** İnternet yoksa ya da tanıma bozuksa sonsuza kadar denemez. */
+    @Test
+    fun brokenRecognizerIsReported() {
+        addRecognizer()
+        saveGames()
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        val page = open<ReplayActivity>(Intent().putExtra("id", "a")).get()
+        voiceReady()
+        page.press("Sesle ilerle")
+        repeat(4) {
+            assertTrue(spoken().isEmpty())
+            shadowOf(recognizer).triggerOnError(SpeechRecognizer.ERROR_NETWORK)
+            pass(1100)
+        }
+        assertTrue(spoken().single().startsWith("Ses tanıma internete ulaşamadı."))
+        assertTrue("Sıradaki hamle" in page.texts())
+    }
+
+    /** Gerçek Stockfish ile: puan her hamlede, yanlış yalnız oyuncunun hamlesinde söylenir. */
+    @Test
+    fun savedGameIsAnalysed() {
+        val stockfish = System.getenv("STOCKFISH")
+        assumeTrue("STOCKFISH verilmedi", stockfish != null)
+        ReplayActivity.createEngine = { StockfishProcess(stockfish!!.split(" ")) }
+        app.archive.save(FinishedGame(Side.WHITE, 2, listOf("f2f3", "e7e5", "g2g4", "d8h4"), "Mat oldun, oyunu Stockfish kazandı.", "a"))
+        val game = open<ReplayActivity>(Intent().putExtra("id", "a")).get()
+        game.press("Analiz et")
+        val controller = open<ReplayActivity>(shadowOf(game).nextStartedActivity)
+        val page = controller.get()
+        voiceReady()
+        assertEquals("Oyun 1 analizi", page.title)
+        assertFalse("Analiz et" in page.texts())
+        fun press(title: String): String {
+            val before = spoken().size
+            page.press(title)
+            val end = System.nanoTime() + 20_000_000_000
+            while (spoken().size == before) {
+                check(System.nanoTime() < end) { "puan gelmedi" }
+                Thread.sleep(20)
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            return spoken().last()
+        }
+        val score = "(artı |eksi )?\\d+,\\d"
+        val first = press("Sıradaki hamle")
+        assertTrue(first, Regex("1\\. hamle\\. Beyaz: Piyon Fatsa üç, $score\\. (Bu .*)?Siyah: Piyon Edirne beş, $score\\.").matches(first))
+        val second = press("Sıradaki hamle")
+        assertTrue(second, second.startsWith("2. hamle. Beyaz: Piyon Giresun dört, siyah 1 hamlede mat ediyor. Bu ciddi bir hataydı. Daha iyisi: "))
+        assertTrue(second, second.endsWith("Siyah: Vezir Hatay dört, şah mat. Mat oldun, oyunu Stockfish kazandı."))
+        assertTrue(second in page.texts().map { it.replace("+", "artı ").replace("−", "eksi ") })
+        controller.pause().stop().destroy()
     }
 }

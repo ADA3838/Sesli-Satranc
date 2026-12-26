@@ -84,6 +84,22 @@ public enum Phrases {
     return "\(sign)\(tenths / 10),\(tenths % 10)"
   }
 
+  /// Lichess'teki gibi hep beyazın gözünden: "+1,2" beyaz, "−1,2" siyah önde. turn: puanlanan konumda sırası gelen.
+  public static func score(_ line: Line, turn: Side) -> String {
+    let sign = turn == .white ? 1 : -1
+    if let mate = line.mate {
+      return "\(name(mate * sign > 0 ? Side.white : Side.black)) \(abs(mate)) hamlede mat ediyor"
+    }
+    return score((line.centipawns ?? 0) * sign)
+  }
+
+  /// drop: hamlenin düşürdüğü kazanma olasılığı. Eşit konumda 5 yaklaşık yarım, 10 bir, 15 bir buçuk piyondur.
+  public static func verdict(_ drop: Double) -> String? {
+    if drop >= 15 { return "ciddi bir hataydı" }
+    if drop >= 10 { return "bir hataydı" }
+    return drop >= 5 ? "zayıf bir hamleydi" : nil
+  }
+
   /// Ekrandaki metnin seslendirilecek biçimi: "+1,2" → "artı 1,2"
   public static func spoken(_ text: String) -> String {
     text.replacingOccurrences(of: "+", with: "artı ").replacingOccurrences(of: "−", with: "eksi ")

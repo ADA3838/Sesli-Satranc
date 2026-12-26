@@ -63,6 +63,8 @@ HELP = [
     ("Oyunlarım", [
         "Yeni oyun ekranında Biten oyunu kaydet seçiliyse oyun bitince Oyunlarım'a eklenir. Sesle başlatılan oyunda son seçimin geçerlidir.",
         "Oyunlar Oyun 1, Oyun 2 diye sıralanır. Birini açınca Tüm hamleleri dinle oyunu baştan sona okur, Sıradaki hamle her dokunuşta bir hamle okur: önce beyazın, sonra siyahın hamlesi. Oyunu orada silebilirsin.",
+        "Sesle ilerle'ye dokununca ellerin tahtada kalır: hamleyi yap, hazır olunca sıradaki hamle de. Uygulama süre sınırı olmadan bekler. Önceki hamle ve tekrar da diyebilirsin.",
+        "Analiz et, aynı şekilde ilerlerken her hamlenin puanını ve senin yanlışlarını, daha iyi hamleyle birlikte söyler. Puanda artı beyazın, eksi siyahın önde olduğunu gösterir.",
     ]),
     ("Tahtayı sormak", [
         "Tahtayı oku, beyaz taşlar, siyah taşlar.",
@@ -93,7 +95,7 @@ PRIVACY = [
         "Sesli Satranç'ta üyelik, reklam ve izleme yoktur. Geliştirici Ada Yazılım senden veri toplamaz.",
     ]),
     ("Sesin", [
-        "Mikrofon yalnız sen açınca dinler ve kendisi kapanır. Uygulama ses kaydı saklamaz.",
+        "Mikrofon yalnız sen açınca dinler ve kendisi kapanır. Oyunlarım'da Sesle ilerle'ye dokunursan sen durdurana, oyun bitene ya da ekrandan çıkana kadar dinler. Uygulama ses kaydı saklamaz.",
         "Sözünü yazıya telefonunun ses tanıma hizmeti çevirir. Bu işlem telefonda yapılamıyorsa ses {tanima} gider ve onun gizlilik koşulları geçerli olur.",
         "Ada Yazılım sesine ve söylediklerine erişemez.",
     ]),
@@ -172,10 +174,16 @@ ANDROID = {"okuyucu": "TalkBack", "tanima": "telefonundaki hizmetin sahibine, ç
            "iptal": "Aboneliği Google Play'de, Ödemeler ve abonelikler altındaki Abonelikler bölümünden iptal edebilirsin.",
            "ek": "Uygulama dili: Kotlin, Apache 2.0 lisansı."}
 
+KISA = {
+    "replayHint": "Sesle ilerle'ye dokununca telefon dinler. Hamleyi tahtanda yap, hazır olunca sıradaki hamle de.",
+    "analysisHint": "Puanda artı beyazın, eksi siyahın önde olduğunu gösterir.",
+}
+
 def swift():
     o = [f"// {UST}", "", "/// Ekranda yazan ve ekran okuyucunun okuduğu uzun metinler.", "enum Texts {",
          "  struct Section: Identifiable {", "    let title: String", "    let lines: [String]", "    var id: String { title }", "  }", "",
          f"  static let email = {q(EPOSTA)}"]
+    o += [f"  static let {ad} = {q(m)}" for ad, m in KISA.items()]
     for ad, b in (("intro", INTRO), ("help", HELP), ("privacy", PRIVACY), ("terms", TERMS), ("about", ABOUT)):
         o += ["", f"  static let {ad} = ["]
         for t, ls in b:
@@ -187,6 +195,7 @@ def swift():
 def kotlin():
     o = [f"// {UST}", "package com.adayazilim.seslisatranc", "", "/** Ekranda yazan ve ekran okuyucunun okuduğu uzun metinler. */", "object Texts {",
          "    class Section(val title: String, val lines: List<String>)", "", f"    const val EMAIL = {q(EPOSTA)}"]
+    o += [f"    const val {ad} = {q(m)}" for ad, m in KISA.items()]
     for ad, b in (("intro", INTRO), ("help", HELP), ("privacy", PRIVACY), ("terms", TERMS), ("about", ABOUT)):
         o += ["", f"    val {ad} = listOf("]
         for t, ls in b:

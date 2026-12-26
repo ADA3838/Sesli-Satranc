@@ -392,6 +392,52 @@ class GameTest {
         file.delete()
     }
 
+    @Test
+    fun replayCommands() {
+        fun of(text: String, isSettled: Boolean = false) = ReplayCommand.of(listOf(text), isSettled)
+        assertEquals(ReplayCommand.NEXT, of("Sıradaki hamle"))
+        assertEquals(ReplayCommand.NEXT, of("tamam şimdi sıra daki hamleyi söyle"))
+        assertEquals(ReplayCommand.NEXT, ReplayCommand.of(listOf("sıradaki", "sıradaki hamle"), false))
+        assertNull("söz bitmeden konuşulmaz", of("sıradaki"))
+        assertEquals(ReplayCommand.NEXT, of("sıradaki", true))
+        assertEquals(ReplayCommand.PREVIOUS, of("bir önceki hamle"))
+        assertEquals(ReplayCommand.REPEAT, of("tekrar"))
+        assertNull(of("piyonu Edirne dörde koydum", true))
+        assertNull(ReplayCommand.of(emptyList(), true))
+        // Uygulamanın kendi sözleri ve düğme adları komut sayılmaz.
+        for (own in listOf("1. hamle. Beyaz: Piyon Edirne dört, +0,3.", "Sesle ilerle", "Durdur", "Geri", "Oyun 2 analizi")) {
+            assertNull(own, of(own, true))
+        }
+    }
+
+    /** Her yarım hamlede puan, yalnız oyuncunun yanlışında yorum; her konum bir kez aranır. */
+    @Test
+    fun analystNamesMistakes() {
+        val analyst = Analyst(
+            FakeEngine(
+                listOf(
+                    EngineResult("e7e5", -200),
+                    EngineResult("e2e4", 300),
+                    EngineResult("b1c3", 30),
+                    EngineResult("d8h4", mate = 1),
+                ),
+            ),
+            FinishedGame(Side.WHITE, 2, listOf("f2f3", "e7e5", "g2g4", "d8h4"), "Mat oldun."),
+        )
+        assertEquals(
+            "1. hamle. Beyaz: Piyon Fatsa üç, +2,0. Bu zayıf bir hamleydi. Daha iyisi: Piyon Edirne dört. " +
+                "Siyah: Piyon Edirne beş, +0,3.",
+            analyst.text(1),
+        )
+        repeat(2) {
+            assertEquals(
+                "2. hamle. Beyaz: Piyon Giresun dört, siyah 1 hamlede mat ediyor. Bu ciddi bir hataydı. " +
+                    "Daha iyisi: At Ceyhan üç. Siyah: Vezir Hatay dört, şah mat. Mat oldun.",
+                analyst.text(2),
+            )
+        }
+    }
+
     /** Bir hamlede beyazın ve siyahın hamlesi birlikte okunur. */
     @Test
     fun replayStepsThroughMoves() {

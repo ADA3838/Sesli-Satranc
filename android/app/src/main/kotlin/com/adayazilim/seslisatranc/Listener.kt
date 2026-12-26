@@ -21,18 +21,40 @@ sealed interface Heard {
 class Listener(private val context: Context, private val tones: Tones) {
     private val main = Handler(Looper.getMainLooper())
     private var session: Session? = null
+    private var next: Runnable? = null
 
     /**
      * Mikrofonu açar, kişi susunca kendisi kapatır. pause: duyulan söze göre beklenecek sessizlik, saniye.
      * expected: beklenen sözler. done bir kez çağrılır; cancel edilirse hiç çağrılmaz.
      */
     fun listen(expected: List<String>, pause: (String) -> Double, done: (Heard) -> Unit) {
+        start(Session(expected, pause, done))
+    }
+
+    /**
+     * Susulunca kapanmaz: beklenen söz duyulana kadar süre sınırı olmadan, sessizce bekler. Android dinlemeyi birkaç
+     * saniyede bir kendisi bitirir; hemen yeniden açılır. isMatch: duyulan söz bekleneni içeriyor mu, kişi sustu mu.
+     * done: beklenen söz ya da art arda alınan hata; cancel edilirse hiç çağrılmaz.
+     */
+    fun waitFor(expected: List<String>, isMatch: (List<String>, Boolean) -> Boolean, done: (Heard) -> Unit) {
+        var failures = 0
+        fun open(isFirst: Boolean): Unit = start(
+            Session(expected, { 2.0 }, isMatch = { isMatch(it, false) }, isFirst = isFirst, done = { heard ->
+                val isFailure = heard is Heard.Failed
+                failures = if (isFailure) failures + 1 else 0
+                if (heard is Heard.Words && isMatch(heard.texts, true) || failures > 3 || heard == Heard.Failed(NO_PERMISSION)) {
+                    done(heard)
+                } else {
+                    next = Runnable { open(false) }.also { main.postDelayed(it, if (isFailure) 1000 else 100) }
+                }
+            }),
+        )
+        open(true)
+    }
+
+    private fun start(new: Session) {
         cancel()
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-            done(Heard.Failed("Bu telefonda konuşma tanıma yok. Google uygulamasını yükleyip yeniden dene."))
-            return
-        }
-        val new = Session(expected, pause, done)
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) return new.refuse()
         session = new
         new.open()
     }
@@ -43,6 +65,8 @@ class Listener(private val context: Context, private val tones: Tones) {
     }
 
     fun cancel() {
+        next?.let(main::removeCallbacks)
+        next = null
         session?.end()
     }
 
@@ -50,6 +74,9 @@ class Listener(private val context: Context, private val tones: Tones) {
         private val expected: List<String>,
         private val pause: (String) -> Double,
         private val done: (Heard) -> Unit,
+        /** null değilse beklenen söz duyulana kadar sürecek dinlemenin bir parçasıdır. */
+        private val isMatch: ((List<String>) -> Boolean)? = null,
+        private val isFirst: Boolean = true,
     ) : RecognitionListener {
         private var recognizer: SpeechRecognizer? = null
         private var heard = emptyList<String>()
@@ -59,7 +86,17 @@ class Listener(private val context: Context, private val tones: Tones) {
         private val closeWhenSilent = Runnable { close() }
         private val useWhatWasHeard = Runnable { finish(Heard.Words(heard, heardAt)) }
 
+        /** Hiçbir şey söylenmezse bu kadar saniye beklenir. */
+        private val patience = if (isMatch == null) 7.0 else 60.0
+
         private val isCurrent get() = session === this
+
+        fun refuse() =
+            done(Heard.Failed("Bu telefonda konuşma tanıma yok. Google uygulamasını yükleyip yeniden dene."))
+
+        private fun signalClosed() {
+            if (isMatch == null) tones.playClosed()
+        }
 
         fun open() {
             if (!isCurrent) return
@@ -78,7 +115,7 @@ class Listener(private val context: Context, private val tones: Tones) {
                 it.startListening(intent)
             }
             // Hiçbir şey söylenmezse; tanıma hiç yanıt vermezse de burada biter.
-            closeAfter(7.0)
+            closeAfter(patience)
         }
 
         private fun closeAfter(seconds: Double) {
@@ -97,7 +134,7 @@ class Listener(private val context: Context, private val tones: Tones) {
             if (!isOpen) return
             isOpen = false
             main.removeCallbacks(closeWhenSilent)
-            tones.playClosed()
+            signalClosed()
             val isUnderstood = heard.isNotEmpty() && pause(heard[0]) < 1
             main.postDelayed(useWhatWasHeard, if (isUnderstood) 500 else 2500)
         }
@@ -105,7 +142,7 @@ class Listener(private val context: Context, private val tones: Tones) {
         private fun finish(result: Heard) {
             if (!isCurrent) return
             // Kendiliğinden biten dinlemede de kapanma sesi duyulsun.
-            if (isOpen && result is Heard.Words) tones.playClosed()
+            if (isOpen && result is Heard.Words) signalClosed()
             end()
             done(result)
         }
@@ -128,11 +165,11 @@ class Listener(private val context: Context, private val tones: Tones) {
 
         /** İşaret mikrofon açılınca verilir: ondan önce verilseydi ilk söz, çoğu kez "at", kaçardı. */
         override fun onReadyForSpeech(params: Bundle?) {
-            if (isCurrent && isOpen) tones.playOpened()
+            if (isCurrent && isOpen && isFirst) tones.playOpened()
         }
 
         override fun onBeginningOfSpeech() {
-            if (isCurrent && isOpen) closeAfter(7.0)
+            if (isCurrent && isOpen) closeAfter(patience)
         }
 
         override fun onRmsChanged(rmsdB: Float) = Unit
@@ -148,6 +185,7 @@ class Listener(private val context: Context, private val tones: Tones) {
             if (!isCurrent || texts.isEmpty() || texts == heard) return
             heard = texts
             heardAt = nowSeconds()
+            if (isMatch?.invoke(texts) == true) return finish(Heard.Words(texts, heardAt))
             if (isOpen) closeAfter(pause(texts[0]))
         }
 

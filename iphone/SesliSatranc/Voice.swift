@@ -25,6 +25,13 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
   private var pause: (String) -> Double = { _ in 1.2 }
   private var isOpen = false
 
+  /// nil değilse mikrofon bu söz duyulana kadar kapanmaz.
+  private var isMatch: ((_ texts: [String], _ isSettled: Bool) -> Bool)?
+  private var latest: [String] = []
+  private var renewedAt = Date()
+  private var failures = 0
+  private static let maxFailures = 5
+
   /// Ses tanımaya beklenen sözcükleri bildirir.
   var expected: [String] = []
 
@@ -41,6 +48,15 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     NotificationCenter.default.addObserver(
       self, selector: #selector(interrupted), name: AVAudioSession.interruptionNotification,
       object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(audioChanged), name: .AVAudioEngineConfigurationChange, object: nil)
+  }
+
+  /// Kulaklık takıldı ya da çıktı, ses motoru durdu: uzun bekleme sağır kalmasın.
+  @objc private nonisolated func audioChanged() {
+    Task { @MainActor in
+      if self.isMatch != nil, self.audio?.isRunning != true { self.renew() }
+    }
   }
 
   /// Uygulama öne dönünce ya da telefon görüşmesi bitince.
@@ -131,24 +147,50 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
   /// Mikrofonu açar, kişi susunca kendisi kapatır. pause: duyulan söze göre beklenecek sessizlik.
   /// Duyulanın olası yazımlarını en olasıdan başlayarak döndürür; bir şey duyulmadıysa boştur.
   func listen(pause: @escaping (String) -> Double) async throws -> [String] {
+    let (recognizer, request) = try await openMicrophone()
+    self.pause = pause
+    return await withCheckedContinuation { continuation in
+      hearing = continuation
+      startTask(request, with: recognizer)
+      endAfter(seconds: 7)
+    }
+  }
+
+  /// Susulunca kapanmaz: beklenen söz duyulana kadar süre sınırı olmadan, sessizce bekler.
+  /// isSettled: kişi sustu mu. Boş dönerse bekleme kesilmiştir.
+  func wait(until isMatch: @escaping (_ texts: [String], _ isSettled: Bool) -> Bool) async throws
+    -> [String]
+  {
+    let (recognizer, request) = try await openMicrophone()
+    if Task.isCancelled {
+      stopListening()
+      return []
+    }
+    self.isMatch = isMatch
+    latest = []
+    renewedAt = Date()
+    failures = 0
+    let texts = await withCheckedContinuation {
+      (continuation: CheckedContinuation<[String], Never>) in
+      hearing = continuation
+      startTask(request, with: recognizer)
+      renewAfter(seconds: 50)
+    }
+    if failures >= Self.maxFailures { throw Failure.unavailable }
+    return texts
+  }
+
+  private func openMicrophone() async throws
+    -> (SFSpeechRecognizer, SFSpeechAudioBufferRecognitionRequest)
+  {
     stopSpeaking()
     stopListening()
     guard await Self.askPermission() else { throw Failure.notAllowed }
     guard let recognizer else { throw Failure.notSupported }
     guard recognizer.isAvailable else { throw Failure.unavailable }
 
-    let request = SFSpeechAudioBufferRecognitionRequest()
-    request.shouldReportPartialResults = true
-    request.contextualStrings = expected
-    // Ses telefondan çıkmasın; bu dil telefonda yoksa Apple'ın sunucusu kullanılır.
-    request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
-
-    let audio = AVAudioEngine()
-    let format = audio.inputNode.outputFormat(forBus: 0)
-    guard format.sampleRate > 0, format.channelCount > 0 else { throw Failure.unavailable }
-    Self.feed(request, from: audio.inputNode, format: format)
-    audio.prepare()
-    try audio.start()
+    let request = makeRequest(for: recognizer)
+    let audio = try Self.openAudio(feeding: request)
 
     // İşaret mikrofon açıldıktan sonra verilir: hemen konuşanın ilk sözü, çoğu kez "at", kaçmasın.
     if settings.hasVibration { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
@@ -159,13 +201,37 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     self.request = request
     heard = []
     heardAt = Date()
-    self.pause = pause
-    return await withCheckedContinuation { continuation in
-      hearing = continuation
-      task = Self.recognize(request, with: recognizer) { [weak self] texts, isDone in
-        Task { @MainActor in self?.received(texts, isDone: isDone, for: request) }
-      }
-      endAfter(seconds: 7)
+    return (recognizer, request)
+  }
+
+  private func makeRequest(for recognizer: SFSpeechRecognizer)
+    -> SFSpeechAudioBufferRecognitionRequest
+  {
+    let request = SFSpeechAudioBufferRecognitionRequest()
+    request.shouldReportPartialResults = true
+    request.contextualStrings = expected
+    // Ses telefondan çıkmasın; bu dil telefonda yoksa Apple'ın sunucusu kullanılır.
+    request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+    return request
+  }
+
+  private static func openAudio(feeding request: SFSpeechAudioBufferRecognitionRequest) throws
+    -> AVAudioEngine
+  {
+    let audio = AVAudioEngine()
+    let format = audio.inputNode.outputFormat(forBus: 0)
+    guard format.sampleRate > 0, format.channelCount > 0 else { throw Failure.unavailable }
+    feed(request, from: audio.inputNode, format: format)
+    audio.prepare()
+    try audio.start()
+    return audio
+  }
+
+  private func startTask(
+    _ request: SFSpeechAudioBufferRecognitionRequest, with recognizer: SFSpeechRecognizer
+  ) {
+    task = Self.recognize(request, with: recognizer) { [weak self] texts, isDone in
+      Task { @MainActor in self?.received(texts, isDone: isDone, for: request) }
     }
   }
 
@@ -177,6 +243,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
 
   func stopListening() {
     isOpen = false
+    isMatch = nil
     silence?.cancel()
     audio?.stop()
     audio?.inputNode.removeTap(onBus: 0)
@@ -193,6 +260,10 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     _ texts: [String], isDone: Bool, for source: SFSpeechAudioBufferRecognitionRequest
   ) {
     guard source === request else { return }
+    if let isMatch {
+      waited(texts, isDone: isDone, isMatch: isMatch)
+      return
+    }
     if !texts.isEmpty, texts != heard {
       heard = texts
       heardAt = Date()
@@ -200,6 +271,61 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
       if isOpen { endAfter(seconds: pause(texts[0])) }
     }
     if isDone { stopListening() }
+  }
+
+  private func waited(
+    _ texts: [String], isDone: Bool, isMatch: ([String], Bool) -> Bool
+  ) {
+    if !texts.isEmpty, isMatch(texts, isDone) {
+      heard = texts
+      stopListening()
+    } else if isDone {
+      // Tanıma kendiliğinden bitti; art arda hemen bitiyorsa çalışmıyordur.
+      failures = Date().timeIntervalSince(renewedAt) < 1 ? failures + 1 : 0
+      if failures >= Self.maxFailures { stopListening() } else { renewAfter(seconds: 0.3) }
+    } else if !texts.isEmpty, texts != latest {
+      latest = texts
+      renewAfter(seconds: 1)
+    }
+  }
+
+  /// Bir tanıma isteği en çok bir dakika sürebilir ve başka sözler birikir: arada sessizce yenilenir.
+  private func renewAfter(seconds: Double) {
+    silence?.cancel()
+    silence = Task { [weak self] in
+      try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+      if !Task.isCancelled { self?.renew() }
+    }
+  }
+
+  private func renew() {
+    guard let isMatch else { return }
+    if !latest.isEmpty, isMatch(latest, true) {
+      heard = latest
+      stopListening()
+      return
+    }
+    guard let recognizer, recognizer.isAvailable else { return giveUp() }
+    let new = makeRequest(for: recognizer)
+    request?.endAudio()
+    task?.cancel()
+    request = new
+    latest = []
+    renewedAt = Date()
+    audio?.inputNode.removeTap(onBus: 0)
+    if let audio, audio.isRunning {
+      Self.feed(new, from: audio.inputNode, format: audio.inputNode.outputFormat(forBus: 0))
+    } else {
+      guard let opened = try? Self.openAudio(feeding: new) else { return giveUp() }
+      audio = opened
+    }
+    startTask(new, with: recognizer)
+    renewAfter(seconds: 50)
+  }
+
+  private func giveUp() {
+    failures = Self.maxFailures
+    stopListening()
   }
 
   /// Bu süre içinde yeni bir şey duyulmazsa dinleme biter.

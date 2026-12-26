@@ -9,6 +9,12 @@ public struct EngineResult: Sendable, Equatable {
   public var centipawns: Int? { lines.first?.centipawns }
   public var mate: Int? { lines.first?.mate }
 
+  /// Sırası gelenin kazanma olasılığı, 0...100. Lichess'in formülü.
+  public var winChance: Double {
+    if let mate { return mate > 0 ? 100 : 0 }
+    return 100 / (1 + exp(-0.00368208 * Double(centipawns ?? 0)))
+  }
+
   public init(bestMove: String, lines: [Line]) {
     self.bestMove = bestMove
     self.lines = lines
@@ -747,22 +753,9 @@ public actor Game {
       milliseconds: milliseconds, lines: lines)
   }
 
-  /// Lichess'teki gibi hep beyazın gözünden: "+1,2" beyaz, "−1,2" siyah önde.
-  private func score(_ line: Line) -> String {
-    let sign = position.turn == .white ? 1 : -1
-    if let mate = line.mate {
-      return "\(Phrases.name(mate * sign > 0 ? .white : .black)) \(abs(mate)) hamlede mat ediyor"
-    }
-    return Phrases.score((line.centipawns ?? 0) * sign)
-  }
+  private func score(_ line: Line) -> String { Phrases.score(line, turn: position.turn) }
 
   // MARK: Oyun sonu yorumu
-
-  /// Sırası gelenin kazanma olasılığı, 0...100. Lichess'in formülü.
-  static func winChance(_ r: EngineResult) -> Double {
-    if let mate = r.mate { return mate > 0 ? 100 : 0 }
-    return 100 / (1 + exp(-0.00368208 * Double(r.centipawns ?? 0)))
-  }
 
   private func review() async throws -> Reply {
     let (moves, positions) = (game.moves, game.positions)
@@ -777,16 +770,16 @@ public actor Game {
       if positions[i + 1].legalMoves.isEmpty {
         after = positions[i + 1].isCheck ? 100 : 50
       } else {
-        after = 100 - Self.winChance(try await analyse(milliseconds: 200, moves[...i]))
+        after = 100 - (try await analyse(milliseconds: 200, moves[...i])).winChance
       }
-      let drop = Self.winChance(before) - after
-      if drop >= 5 { mistakes.append((i, drop, best)) }
+      let drop = before.winChance - after
+      if Phrases.verdict(drop) != nil { mistakes.append((i, drop, best)) }
     }
     guard !mistakes.isEmpty else { return say("Belirgin bir hatanı bulmadım.") }
     let worst = mistakes.sorted { $0.drop > $1.drop }.prefix(3).sorted { $0.index < $1.index }
     let texts = worst.map { m in
       "\(positions[m.index].fullmove). hamlede \(Phrases.move(moves[m.index], in: positions[m.index])) "
-        + "\(m.drop >= 15 ? "ciddi bir hataydı" : m.drop >= 10 ? "hataydı" : "zayıf bir hamleydi"). "
+        + "\(Phrases.verdict(m.drop) ?? ""). "
         + "Daha iyisi: \(Phrases.move(m.best, in: positions[m.index]))."
     }
     let intro =

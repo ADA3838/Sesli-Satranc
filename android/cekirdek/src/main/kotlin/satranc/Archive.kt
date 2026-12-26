@@ -66,15 +66,20 @@ class Replay(private val game: FinishedGame) {
         number = to.coerceIn(0, count)
     }
 
+    /** Bu hamledeki yarım hamleler. */
+    internal val halves get() = maxOf(0, number * 2 - 2) until index
+
     /** "3. hamle. Beyaz: Fil Bolu beş. Siyah: Piyon Ankara altı." Sonda oyunun nasıl bittiği de söylenir. */
-    val text: String
-        get() {
-            if (number == 0) return "Başlangıç. ${Phrases.capitalized(Phrases.name(game.side))} sendin, seviye ${game.level}."
-            val both = (number * 2 - 2 until index).joinToString(" ") { i ->
-                "${Phrases.capitalized(Phrases.name(positions[i].turn))}: ${Phrases.move(moves[i], positions[i])}."
-            }
-            return "$number. hamle. $both" + if (isAtEnd) " ${game.result}" else ""
+    val text get() = text(emptyMap())
+
+    /** notes: yarım hamlenin arkasına, nokta yerine eklenecek söz. */
+    internal fun text(notes: Map<Int, String>): String {
+        if (number == 0) return "Başlangıç. ${Phrases.capitalized(Phrases.name(game.side))} sendin, seviye ${game.level}."
+        val both = halves.joinToString(" ") { i ->
+            "${Phrases.capitalized(Phrases.name(positions[i].turn))}: ${Phrases.move(moves[i], positions[i])}${notes[i] ?: "."}"
         }
+        return "$number. hamle. $both" + if (isAtEnd) " ${game.result}" else ""
+    }
 
     companion object {
         /** null: hamlelerden biri kurala uymuyor ya da hiç hamle yok. */

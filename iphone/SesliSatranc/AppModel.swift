@@ -194,6 +194,17 @@ final class AppModel: ObservableObject {
     await new.value
   }
 
+  /// Oyunlarım'da kişi bir şey söyleyene kadar bekler. nil: bekleme kesildi.
+  func waitForReplayCommand() async throws -> ReplayCommand? {
+    voice.expected = ReplayCommand.expected
+    let texts = try await voice.wait { ReplayCommand.of($0, isSettled: $1) != nil }
+    return ReplayCommand.of(texts, isSettled: true)
+  }
+
+  func stopWaiting() { voice.discardListening() }
+
+  func analyst(for game: FinishedGame) -> Analyst { Analyst(engine: engine, game: game) }
+
   func stopReading() {
     guard reading != nil else { return }
     reading?.cancel()
@@ -241,7 +252,7 @@ final class AppModel: ObservableObject {
 
   /// Uygulama arkaya geçti: mikrofon kapanır.
   func leave() {
-    if state == .listening { voice.discardListening() }
+    voice.discardListening()
     // Rakip düşünürken hamle yarımdır; o zaman yanıt gelince saklanır.
     if state != .thinking { Task { await keep() } }
   }

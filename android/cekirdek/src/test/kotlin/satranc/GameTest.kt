@@ -357,4 +357,62 @@ class GameTest {
         assertEquals("oyun yerinde durur", 5, again.position.fullmove + 2)
         assertEquals("Rakip: At Ceyhan altı.", game.says("son hamle"))
     }
+
+    /** Biten oyun bir kez bildirilir; geri alınıp yeniden bitirilirse yeniden. */
+    @Test
+    fun finishedGameIsReportedOnce() {
+        val game = Game(FakeEngine("e7e5", "d8h4", "d8h4"))
+        assertNull(game.handle(listOf("Piyon Fatsa üç")).finished)
+        val end = game.handle(listOf("Giresun dört")).finished!!
+        assertEquals(listOf("f2f3", "e7e5", "g2g4", "d8h4"), end.moves)
+        assertEquals("Mat oldun, oyunu Stockfish kazandı.", end.result)
+        assertNull(game.handle(listOf("tekrar söyle")).finished)
+        assertNull(game.handle(listOf("Edirne üç")).finished)
+        assertNull(game.handle(listOf("geri al")).finished)
+        assertEquals(end, game.handle(listOf("Giresun dört")).finished)
+        val left = Game(FakeEngine("e7e5"))
+        left.says("Edirne dört")
+        assertNull(left.handle(listOf("oyunu bitir")).finished)
+        assertEquals("Oyunu bıraktın.", left.handle(listOf("evet")).finished!!.result)
+    }
+
+    @Test
+    fun archiveNumbersReplacesAndDeletes() {
+        val file = java.io.File.createTempFile("oyunlar", null).also { it.delete() }
+        fun game(id: String, result: String = "Mat ettin, tebrikler!") =
+            FinishedGame(Side.BLACK, 3, listOf("e2e4", "e7e5"), result, id)
+        val archive = GameArchive(file)
+        assertEquals(listOf(1, 2, 3), listOf("a", "b", "c").map { archive.save(game(it)) })
+        assertEquals("aynı oyun yerinde yenilenir", 2, archive.save(game("b", "Oyunu bıraktın.")))
+        archive.delete("a")
+        assertEquals(listOf("b", "c"), GameArchive(file).games.map { it.id })
+        assertEquals(3, archive.save(game("d")))
+        file.appendText("bozuk\n1|x|white|3|Pat|e2e5\n1|y|white|3|Pat|\n")
+        assertEquals(listOf(game("b", "Oyunu bıraktın."), game("c"), game("d")), GameArchive(file).games)
+        file.delete()
+    }
+
+    /** Bir hamlede beyazın ve siyahın hamlesi birlikte okunur. */
+    @Test
+    fun replayStepsThroughMoves() {
+        val mate = Replay(FinishedGame(Side.WHITE, 2, listOf("f2f3", "e7e5", "g2g4", "d8h4"), "Mat oldun, oyunu Stockfish kazandı."))
+        mate.go(-1)
+        assertEquals("Başlangıç. Beyaz sendin, seviye 2.", mate.text)
+        assertNull(mate.lastMove)
+        mate.go(1)
+        assertEquals("1. hamle. Beyaz: Piyon Fatsa üç. Siyah: Piyon Edirne beş.", mate.text)
+        mate.go(99)
+        assertEquals(2, mate.number)
+        assertTrue(mate.isAtEnd)
+        assertEquals(
+            "2. hamle. Beyaz: Piyon Giresun dört. Siyah: Vezir Hatay dört, şah mat. Mat oldun, oyunu Stockfish kazandı.",
+            mate.text,
+        )
+        // Beyazın son hamlesiyle biten oyun
+        val odd = Replay(FinishedGame(Side.BLACK, 1, listOf("e2e4", "e7e5", "g1f3"), "Oyunu bıraktın."))
+        odd.go(2)
+        assertEquals("2. hamle. Beyaz: At Fatsa üç. Oyunu bıraktın.", odd.text)
+        assertEquals("g1f3", odd.lastMove?.uci)
+        assertTrue(odd.isAtEnd)
+    }
 }

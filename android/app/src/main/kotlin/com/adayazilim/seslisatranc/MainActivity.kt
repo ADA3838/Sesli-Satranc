@@ -185,7 +185,12 @@ class MainActivity : Activity() {
 
         add(
             row(
+                "Oyunlarım" to { startActivity(Intent(this, GamesActivity::class.java)) },
                 "Nasıl oynanır" to { TextActivity.open(this, TextActivity.HELP) },
+            ),
+        )
+        add(
+            row(
                 "Ayarlar" to { startActivity(Intent(this, SettingsActivity::class.java)) },
                 "Menü" to { startActivity(Intent(this, MenuActivity::class.java)) },
             ),
@@ -285,7 +290,7 @@ class MainActivity : Activity() {
         /** Testler bilgisayardaki Stockfish'i verebilsin diye değiştirilebilir. */
         var createModel: (Activity) -> AppModel = {
             val app = it.application as App
-            AppModel(it, app.settings, app.store)
+            AppModel(it, app.settings, app.store, app.archive)
         }
     }
 }

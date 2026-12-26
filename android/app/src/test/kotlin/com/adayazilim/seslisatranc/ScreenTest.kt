@@ -61,7 +61,7 @@ class ScreenTest {
         addRecognizer(app)
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
         ShadowTextToSpeech.addLanguageAvailability(Locale.forLanguageTag("tr-TR"))
-        MainActivity.createModel = { AppModel(it, this.app.settings, this.app.store, stockfish!!.split(" ")) }
+        MainActivity.createModel = { AppModel(it, this.app.settings, this.app.store, this.app.archive, stockfish!!.split(" ")) }
         App.createStore = { store }
         this.app.settings.hasSeenIntro = true
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -228,6 +228,9 @@ class ScreenTest {
         assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(screen).nextStartedActivity.action)
     }
 
+    private fun box(dialog: android.app.AlertDialog, title: String) =
+        find(dialog.window!!.decorView) { (it as? CheckBox)?.text == title } as CheckBox
+
     private fun openForm(): Pair<android.app.AlertDialog, List<Spinner>> {
         find(screen.window.decorView) { (it as? Button)?.text == "Yeni oyun" }!!.performClick()
         val dialog = ShadowDialog.getLatestDialog() as android.app.AlertDialog
@@ -256,7 +259,7 @@ class ScreenTest {
         assertEquals(View.VISIBLE, pickers[6].visibility)
         pickers[6].setSelection(1)
         pickers[7].setSelection(0)
-        (find(dialog.window!!.decorView) { it is CheckBox } as CheckBox).isChecked = true
+        box(dialog, "Hamlemi oynamadan önce sor").isChecked = true
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
         main.idle()
         settle()
@@ -275,7 +278,7 @@ class ScreenTest {
         settle()
         val again = openForm()
         assertEquals(listOf(0, 0, 0, 0, 3, 1, 1, 0), again.second.map { it.selectedItemPosition })
-        assertTrue((find(again.first.window!!.decorView) { it is CheckBox } as CheckBox).isChecked)
+        assertTrue(box(again.first, "Hamlemi oynamadan önce sor").isChecked)
     }
 
     @Test
@@ -346,6 +349,38 @@ class ScreenTest {
         type("evet")
         reopen()
         assertTrue(screen.model.answer.startsWith("Sesli satranç, rakibin Stockfish. Beyaz mı"))
+    }
+
+    /** Biten oyun yalnız istendiyse saklanır; geri alınıp yeniden bitirilirse ikinci kez eklenmez. */
+    @Test
+    fun finishedGamesAreSavedIfChosen() {
+        fun startFromForm(saves: Boolean) {
+            val (dialog, _) = openForm()
+            box(dialog, "Biten oyunu kaydet").let { if (it.isChecked != saves) it.performClick() }
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
+            main.idle()
+            settle()
+        }
+        assertTrue(app.archive.games.isEmpty())
+        startFromForm(true)
+        type("Edirne dört")
+        type("oyunu bitir")
+        val end = type("evet")
+        assertTrue(end, end.endsWith("Oyunlarım'a Oyun 1 olarak kaydedildi."))
+        type("geri al")
+        type("Denizli dört")
+        type("oyunu bitir")
+        assertTrue(type("evet").endsWith("Oyunlarım'a Oyun 1 olarak kaydedildi."))
+        assertEquals("d2d4", app.archive.games.single().moves[0])
+        startFromForm(false)
+        type("Edirne dört")
+        type("oyunu bitir")
+        assertFalse("kaydedildi" in type("evet"))
+        startFromForm(true)
+        type("Edirne dört")
+        type("oyunu bitir")
+        assertTrue(type("evet").endsWith("Oyunlarım'a Oyun 2 olarak kaydedildi."))
+        assertEquals(2, app.archive.games.size)
     }
 
     /** Abonelik yokken ücret düğmeden önce söylenir; abonelik açılınca oyun kendiliğinden başlar. */

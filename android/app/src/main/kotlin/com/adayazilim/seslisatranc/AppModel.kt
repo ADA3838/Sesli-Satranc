@@ -7,7 +7,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import satranc.ClockEvent
 import satranc.EngineException
+import satranc.FinishedGame
 import satranc.Game
+import satranc.GameArchive
 import satranc.Move
 import satranc.Position
 import satranc.Reply
@@ -15,6 +17,8 @@ import satranc.SideChoice
 import satranc.StockfishProcess
 import satranc.Turkish
 import java.io.File
+import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -24,6 +28,7 @@ class AppModel(
     private val context: Context,
     private val settings: Settings,
     private val store: Store,
+    private val archive: GameArchive,
     engineCommand: List<String> = bundledStockfish(context),
 ) {
     enum class State { IDLE, LISTENING, THINKING, SPEAKING }
@@ -258,6 +263,22 @@ class AppModel(
         }
     }
 
+    /** Süren oyunun Oyunlarım'daki kimliği; geri alınıp yeniden bitirilirse aynı kayıt yenilenir. */
+    private var savedAs: String? = null
+
+    /** Kişi istediyse biten oyunu saklar; söylenecek sözü döndürür. */
+    private fun save(finished: FinishedGame): String? {
+        if (!choices.savesGame) return null
+        val id = savedAs ?: UUID.randomUUID().toString()
+        return try {
+            val number = archive.save(finished.copy(id = id))
+            savedAs = id
+            "Oyunlarım'a Oyun $number olarak kaydedildi."
+        } catch (_: IOException) {
+            "Oyun kaydedilemedi, telefonda yer kalmamış olabilir."
+        }
+    }
+
     private fun deliver(reply: Reply) {
         position = reply.position
         lastMove = reply.lastMove
@@ -272,6 +293,8 @@ class AppModel(
             minutes = started.clock?.minutes ?: 0, increment = started.clock?.increment ?: 0,
         )
         if (new != choices) choices = new
+        if (started != null) savedAs = null
+        val kept = reply.finished?.let(::save)
         if (reply.isUnclear) {
             // Söz anlaşılmadı: konuşmadan, kısa bir ses ve titreşimle.
             buzz()
@@ -280,7 +303,7 @@ class AppModel(
         } else {
             // Ücret ve deneme süresi, düğmeye dokunmadan önce burada da söylenir.
             val cost = (store.offer?.sentence ?: "Ücretini abonelik ekranında görebilirsin.").takeIf { reply.needsSubscription }
-            tell(listOfNotNull(reply.text, cost).joinToString(" "), reply.spokenDetails)
+            tell(listOfNotNull(reply.text, cost, kept).joinToString(" "), reply.spokenDetails)
         }
     }
 

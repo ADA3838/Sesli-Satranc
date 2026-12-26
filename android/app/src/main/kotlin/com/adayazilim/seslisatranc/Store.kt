@@ -3,6 +3,8 @@ package com.adayazilim.seslisatranc
 import android.app.Activity
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import satranc.GameArchive
+import java.io.File
 
 /** Mağazadaki abonelik; yalnız ana iş parçacığından kullanılır. */
 interface Store {
@@ -62,6 +64,7 @@ data class Offer(val price: String, val period: String, val trial: String?) {
 class App : Application() {
     val settings by lazy { Settings(this) }
     val store by lazy { createStore(this) }
+    val archive by lazy { GameArchive(File(filesDir, "oyunlar.txt")) }
 
     companion object {
         /** Deneme sürümünde mağaza yoktur, her şey açıktır. Testler başka bir mağaza verebilir. */

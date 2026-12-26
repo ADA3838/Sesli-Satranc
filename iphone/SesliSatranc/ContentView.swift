@@ -10,7 +10,7 @@ struct SesliSatrancApp: App {
 
 struct ContentView: View {
   enum Page: String, Identifiable {
-    case help, settings, menu, subscription
+    case games, help, settings, menu, subscription
     var id: String { rawValue }
   }
 
@@ -93,6 +93,7 @@ struct ContentView: View {
     }
     .sheet(item: $page, onDismiss: model.returned) { page in
       switch page {
+      case .games: GamesView(model: model)
       case .help: HelpView()
       case .settings: SettingsView(model: model)
       case .menu: MenuView(model: model)
@@ -132,10 +133,15 @@ struct ContentView: View {
   }
 
   private var pageButtons: some View {
-    HStack {
-      Button("Nasıl oynanır") { open(.help) }
-      Button("Ayarlar") { open(.settings) }
-      Button("Menü") { open(.menu) }
+    VStack {
+      HStack {
+        Button("Oyunlarım") { open(.games) }
+        Button("Nasıl oynanır") { open(.help) }
+      }
+      HStack {
+        Button("Ayarlar") { open(.settings) }
+        Button("Menü") { open(.menu) }
+      }
     }
     .buttonStyle(.bordered)
     .controlSize(.large)
@@ -187,6 +193,9 @@ struct NewGameView: View {
               }
             }
           }
+        }
+        Section {
+          Toggle("Biten oyunu kaydet", isOn: $choices.savesGame)
         }
         PreferenceSections(preferences: $choices.preferences)
         Button("Oyunu başlat") {

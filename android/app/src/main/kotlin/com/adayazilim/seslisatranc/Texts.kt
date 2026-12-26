@@ -86,6 +86,13 @@ object Texts {
             ),
         ),
         Section(
+            "Oyunlarım",
+            listOf(
+                "Yeni oyun ekranında Biten oyunu kaydet seçiliyse oyun bitince Oyunlarım'a eklenir. Sesle başlatılan oyunda son seçimin geçerlidir.",
+                "Oyunlar Oyun 1, Oyun 2 diye sıralanır. Birini açınca Tüm hamleleri dinle oyunu baştan sona okur, Sıradaki hamle her dokunuşta bir hamle okur: önce beyazın, sonra siyahın hamlesi. Oyunu orada silebilirsin.",
+            ),
+        ),
+        Section(
             "Tahtayı sormak",
             listOf(
                 "Tahtayı oku, beyaz taşlar, siyah taşlar.",
@@ -139,7 +146,7 @@ object Texts {
         Section(
             "Oyunun ve ayarların",
             listOf(
-                "Yarım kalan oyunun ve seçtiğin ayarlar yalnız telefonunda durur. Uygulamayı silince onlar da silinir.",
+                "Yarım kalan oyunun, kaydettiğin oyunlar ve seçtiğin ayarlar yalnız telefonunda durur. Uygulamayı silince onlar da silinir.",
             ),
         ),
         Section(

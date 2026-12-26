@@ -12,6 +12,8 @@ data class Choices(
     val minutes: Int = 0,
     val increment: Int = 0,
     val preferences: Preferences = Preferences(),
+    /** Oyun bitince Oyunlarım'a eklensin mi? */
+    val savesGame: Boolean = true,
 ) {
     fun save(to: SharedPreferences) = to.edit()
         .putString("side", side.name)
@@ -23,6 +25,7 @@ data class Choices(
         .putInt("bestCount", preferences.bestCount)
         .putString("opening", preferences.opening.name)
         .putBoolean("confirmsMoves", preferences.confirmsMoves)
+        .putBoolean("savesGame", savesGame)
         .apply()
 
     companion object {
@@ -38,6 +41,7 @@ data class Choices(
                     from.getInt("bestCount", default.bestCount), delivery("opening", default.opening),
                     from.getBoolean("confirmsMoves", default.confirmsMoves),
                 ),
+                from.getBoolean("savesGame", true),
             )
         }
     }

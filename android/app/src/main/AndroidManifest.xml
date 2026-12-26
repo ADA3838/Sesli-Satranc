@@ -32,6 +32,8 @@
         </activity>
         <activity android:name=".IntroActivity" android:enableOnBackInvokedCallback="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection" android:exported="false" />
         <activity android:name=".MenuActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection" android:exported="false" />
+        <activity android:name=".GamesActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection" android:exported="false" />
+        <activity android:name=".ReplayActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection" android:exported="false" />
         <activity android:name=".SettingsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection" android:exported="false" />
         <activity android:name=".SubscriptionActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection" android:exported="false" />
         <activity android:name=".TextActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection" android:exported="false" />

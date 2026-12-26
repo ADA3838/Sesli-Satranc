@@ -426,4 +426,62 @@ final class GameTests: XCTestCase {
     XCTAssertEqual(offer.sentence, "Ücreti ayda 49,99 TL, iptal etmezsen kendiliğinden yenilenir.")
     XCTAssertEqual(Offer.readable("49,99\u{A0}₺"), "49,99 TL")
   }
+
+  /// Biten oyun bir kez bildirilir; geri alınıp yeniden bitirilirse yeniden.
+  func testFinishedGameIsReportedOnce() async {
+    let game = Game(engine: FakeEngine("e7e5", "d8h4", "d8h4"))
+    var r = await game.handle(["Piyon Fatsa üç"])
+    XCTAssertNil(r.finished)
+    r = await game.handle(["Giresun dört"])
+    let end = r.finished
+    XCTAssertEqual(end?.moves, ["f2f3", "e7e5", "g2g4", "d8h4"])
+    XCTAssertEqual(end?.result, "Mat oldun, oyunu Stockfish kazandı.")
+    for text in ["tekrar söyle", "Edirne üç", "geri al"] {
+      r = await game.handle([text])
+      XCTAssertNil(r.finished, text)
+    }
+    r = await game.handle(["Giresun dört"])
+    XCTAssertEqual(r.finished, end)
+  }
+
+  func testArchiveNumbersReplacesAndDeletes() throws {
+    let file = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString).appendingPathComponent("oyunlar.txt")
+    func game(_ id: String, _ result: String = "Mat ettin, tebrikler!") -> FinishedGame {
+      FinishedGame(side: .black, level: 3, moves: ["e2e4", "e7e5"], result: result, id: id)
+    }
+    var archive = GameArchive(file: file)
+    XCTAssertEqual(try archive.save(game("a")), 1)
+    XCTAssertEqual(try archive.save(game("b")), 2)
+    XCTAssertEqual(try archive.save(game("c")), 3)
+    XCTAssertEqual(try archive.save(game("b", "Oyunu bıraktın.")), 2)
+    try archive.delete(id: "a")
+    XCTAssertEqual(GameArchive(file: file).games, [game("b", "Oyunu bıraktın."), game("c")])
+    XCTAssertNil(FinishedGame(encoded: "1|x|white|3|Pat|e2e5"))
+    XCTAssertNil(FinishedGame(encoded: "1|y|white|3|Pat|"))
+  }
+
+  /// Bir hamlede beyazın ve siyahın hamlesi birlikte okunur.
+  func testReplayStepsThroughMoves() {
+    var mate = Replay(
+      FinishedGame(
+        side: .white, level: 2, moves: ["f2f3", "e7e5", "g2g4", "d8h4"],
+        result: "Mat oldun, oyunu Stockfish kazandı."))
+    XCTAssertEqual(mate.text, "Başlangıç. Beyaz sendin, seviye 2.")
+    mate.go(to: 1)
+    XCTAssertEqual(mate.text, "1. hamle. Beyaz: Piyon Fatsa üç. Siyah: Piyon Edirne beş.")
+    mate.go(to: 99)
+    XCTAssertTrue(mate.isAtEnd)
+    XCTAssertEqual(
+      mate.text,
+      "2. hamle. Beyaz: Piyon Giresun dört. Siyah: Vezir Hatay dört, şah mat. Mat oldun, oyunu Stockfish kazandı."
+    )
+    // Beyazın son hamlesiyle biten oyun
+    var odd = Replay(
+      FinishedGame(
+        side: .black, level: 1, moves: ["e2e4", "e7e5", "g1f3"], result: "Oyunu bıraktın."))
+    odd.go(to: 2)
+    XCTAssertEqual(odd.text, "2. hamle. Beyaz: At Fatsa üç. Oyunu bıraktın.")
+    XCTAssertEqual(odd.lastMove?.uci, "g1f3")
+  }
 }

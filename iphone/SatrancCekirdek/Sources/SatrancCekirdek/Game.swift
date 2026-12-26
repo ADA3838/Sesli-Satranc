@@ -43,6 +43,8 @@ public struct Reply: Sendable, Equatable {
   public var started: GameChoice?
   /// Yeni oyun için abonelik gerekiyor: ekran abonelik düğmesini gösterir.
   public var needsSubscription = false
+  /// Oyun bu yanıtla bittiyse; her bitişte bir kez gelir.
+  public var finished: FinishedGame?
 }
 
 /// Yeni oyunun ayarları; nil olanlar sorulur ya da önceki oyundaki gibi kalır.
@@ -120,7 +122,8 @@ public actor Game {
   private var details: [(text: String, delivery: Delivery, isNew: Bool)] = []
   private var openingName: String?
   private var pending: Pending?
-  private var result: String?
+  private var result: String? { didSet { isEndTold = false } }
+  private var isEndTold = false
   private var lastText = ""
   private var busy = false
   /// Uzun işlerden önce söylenir.
@@ -810,10 +813,16 @@ public actor Game {
   private func reply(_ text: String, question: Bool = false, unclear: Bool = false) -> Reply {
     // Bilgiler oyunun son konumunundur; analizde ya da biten oyunda eskimiş olur.
     let shown = analysis == nil && result == nil ? details.filter(\.delivery.isShown) : []
+    var finished: FinishedGame?
+    if let result, !isEndTold, !game.moves.isEmpty {
+      isEndTold = true
+      finished = FinishedGame(
+        side: player, level: level, moves: game.moves.map(\.uci), result: result)
+    }
     return Reply(
       text: text, position: position, lastMove: board.shownMoves.last, isQuestion: question,
       isAnalysis: analysis != nil, isUnclear: unclear, level: level,
-      shownDetails: shown.map(\.text), spokenDetails: [])
+      shownDetails: shown.map(\.text), spokenDetails: [], finished: finished)
   }
 }
 

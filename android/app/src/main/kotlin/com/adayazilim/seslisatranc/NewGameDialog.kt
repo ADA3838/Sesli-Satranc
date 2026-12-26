@@ -2,6 +2,7 @@ package com.adayazilim.seslisatranc
 
 import android.app.AlertDialog
 import android.content.Context
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import satranc.SideChoice
@@ -34,6 +35,13 @@ object NewGameDialog {
             if (it == 0) "Yok" else "$it saniye"
         }
         minutes.onChange { increment.show(it > 0) }
+        val saves = CheckBox(context).apply {
+            text = "Biten oyunu kaydet"
+            textSize = 18f
+            minimumHeight = context.dp(56)
+            isChecked = last.savesGame
+        }
+        form.addView(saves)
         val preferences = PreferenceRows(form, last.preferences)
 
         return AlertDialog.Builder(context)
@@ -41,7 +49,7 @@ object NewGameDialog {
             .setView(ScrollView(context).apply { addView(form) })
             .setNegativeButton("Vazgeç", null)
             .setPositiveButton("Oyunu başlat") { _, _ ->
-                start(Choices(side.value, level.value, minutes.value, increment.value, preferences.value))
+                start(Choices(side.value, level.value, minutes.value, increment.value, preferences.value, saves.isChecked))
             }
             .show()
     }

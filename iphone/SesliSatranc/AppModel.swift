@@ -10,8 +10,23 @@ struct Choices: Codable, Equatable {
   var minutes = 0
   var increment = 0
   var preferences = Preferences()
+  /// Oyun bitince Oyunlarım'a eklensin mi?
+  var savesGame = true
 
   private static let key = "secimler"
+
+  init() {}
+
+  /// Önceki sürümün sakladığı seçimlerde savesGame yoktur.
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    side = try c.decode(SideChoice.self, forKey: .side)
+    level = try c.decode(Int.self, forKey: .level)
+    minutes = try c.decode(Int.self, forKey: .minutes)
+    increment = try c.decode(Int.self, forKey: .increment)
+    preferences = try c.decode(Preferences.self, forKey: .preferences)
+    savesGame = try c.decodeIfPresent(Bool.self, forKey: .savesGame) ?? true
+  }
 
   static func load() -> Choices {
     if let data = UserDefaults.standard.data(forKey: key),
@@ -65,7 +80,9 @@ final class AppModel: ObservableObject {
   private var started = false
   private var isPrepared = false
   private var isWelcomed = false
-  /// Tanıtım ve Ayarlar ekranlarının okuduğu.
+  /// Süren oyunun Oyunlarım'daki kimliği; geri alınıp yeniden bitirilirse aynı kayıt yenilenir.
+  private var savedAs: String?
+  /// Tanıtım, Ayarlar ve Oyunlarım ekranlarının okuduğu.
   private var reading: Task<Void, Never>?
 
   /// Uygulama açılınca: ses ve mağaza hazırlanır, tanıtım da bu sesle okunur.
@@ -168,6 +185,13 @@ final class AppModel: ObservableObject {
   func sample(_ text: String) {
     reading?.cancel()
     reading = Task { await voice.say(text) }
+  }
+
+  /// Söz bitene ya da kesilene kadar bekler.
+  func speak(_ text: String) async {
+    let new = Task { await voice.say(text) }
+    reading = new
+    await new.value
   }
 
   func stopReading() {
@@ -286,6 +310,8 @@ final class AppModel: ObservableObject {
     }
     isAsking = reply.isQuestion
     help = reply.needsSubscription ? .subscription : nil
+    if reply.started != nil { savedAs = nil }
+    let kept = reply.finished.flatMap(save)
     await keep()
     if Task.isCancelled { return }
     if reply.isUnclear {
@@ -295,8 +321,20 @@ final class AppModel: ObservableObject {
     }
     // Ücret ve deneme süresi, düğmeye dokunmadan önce burada da söylenir.
     let cost = store.offer?.sentence ?? "Ücretini abonelik ekranında görebilirsin."
-    await tell(
-      reply.needsSubscription ? "\(reply.text) \(cost)" : reply.text, then: reply.spokenDetails)
+    let text = [reply.text, reply.needsSubscription ? cost : nil, kept].compactMap { $0 }
+    await tell(text.joined(separator: " "), then: reply.spokenDetails)
+  }
+
+  /// Kişi istediyse biten oyunu saklar; söylenecek sözü döndürür.
+  private func save(_ finished: FinishedGame) -> String? {
+    guard choices.savesGame else { return nil }
+    var game = finished
+    game.id = savedAs ?? UUID().uuidString
+    guard let number = SavedGames.shared.save(game) else {
+      return "Oyun kaydedilemedi, telefonda yer kalmamış olabilir."
+    }
+    savedAs = game.id
+    return "Oyunlarım'a Oyun \(number) olarak kaydedildi."
   }
 
   private func tell(_ text: String, then details: [String] = []) async {

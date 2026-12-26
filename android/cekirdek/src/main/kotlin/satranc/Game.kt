@@ -23,6 +23,8 @@ data class Reply(
     val started: GameChoice? = null,
     /** Yeni oyun için abonelik gerekiyor: ekran abonelik düğmesini gösterir. */
     val needsSubscription: Boolean = false,
+    /** Oyun bu yanıtla bittiyse; her bitişte bir kez gelir. */
+    val finished: FinishedGame? = null,
 )
 
 /** Yarım kalan oyun; uygulama kapansa da kaldığı yerden sürsün diye saklanır. Süreler saniyedir. */
@@ -140,6 +142,11 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
     private var openingName: String? = null
     private var pending: Pending? = null
     private var result: String? = null
+        set(value) {
+            field = value
+            isEndTold = false
+        }
+    private var isEndTold = false
     private var lastText = ""
 
     private val board: Board get() = analysis ?: game
@@ -787,9 +794,12 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
     private fun reply(text: String, question: Boolean = false, unclear: Boolean = false): Reply {
         // Bilgiler oyunun son konumunundur; analizde ya da biten oyunda eskimiş olur.
         val shown = if (analysis == null && result == null) details.filter { it.delivery.isShown } else emptyList()
+        val ended = result?.takeIf { !isEndTold && game.moves.isNotEmpty() }
+        isEndTold = isEndTold || ended != null
         return Reply(
             text, position, board.shownMoves.lastOrNull(), question, analysis != null, unclear, level,
             shownDetails = shown.map { it.text },
+            finished = ended?.let { FinishedGame(player, level, game.moves.map { it.uci }, it) },
         )
     }
 

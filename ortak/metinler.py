@@ -60,6 +60,10 @@ HELP = [
         "Bırakmak için: oyunu bitir.",
         "Uygulama kapanırsa oyun saklanır, bir sonraki açılışta devam etmek isteyip istemediğin sorulur.",
     ]),
+    ("Oyunlarım", [
+        "Yeni oyun ekranında Biten oyunu kaydet seçiliyse oyun bitince Oyunlarım'a eklenir. Sesle başlatılan oyunda son seçimin geçerlidir.",
+        "Oyunlar Oyun 1, Oyun 2 diye sıralanır. Birini açınca Tüm hamleleri dinle oyunu baştan sona okur, Sıradaki hamle her dokunuşta bir hamle okur: önce beyazın, sonra siyahın hamlesi. Oyunu orada silebilirsin.",
+    ]),
     ("Tahtayı sormak", [
         "Tahtayı oku, beyaz taşlar, siyah taşlar.",
         "Bolu dörtte ne var? Atlarım nerede?",
@@ -94,7 +98,7 @@ PRIVACY = [
         "Ada Yazılım sesine ve söylediklerine erişemez.",
     ]),
     ("Oyunun ve ayarların", [
-        "Yarım kalan oyunun ve seçtiğin ayarlar yalnız telefonunda durur. Uygulamayı silince onlar da silinir.",
+        "Yarım kalan oyunun, kaydettiğin oyunlar ve seçtiğin ayarlar yalnız telefonunda durur. Uygulamayı silince onlar da silinir.",
     ]),
     ("Abonelik", [
         "Ödemeyi {magaza} alır. Ada Yazılım kart bilgini görmez; uygulama yalnız aboneliğin açık olup olmadığını öğrenir.",

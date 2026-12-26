@@ -26,6 +26,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowTextToSpeech
 import satranc.Delivery
+import satranc.FinishedGame
+import satranc.Side
 import java.util.Locale
 
 /** Oyun dışındaki ekranlar. */
@@ -193,5 +195,54 @@ class PageTest {
         val page = open<TextActivity>(Intent().putExtra("topic", TextActivity.LICENCE)).get()
         val all = page.texts().joinToString(" ")
         assertTrue("TERMS AND CONDITIONS" in all && "END OF TERMS AND CONDITIONS" in all && "15. Disclaimer of Warranty." in all)
+    }
+
+    private fun saveGames() = listOf("a", "b", "c").forEach {
+        app.archive.save(FinishedGame(Side.WHITE, 2, listOf("e2e4", "e7e5", "g1f3"), "Oyunu bıraktın.", it))
+    }
+
+    /** Listede yalnız numara görünür; silmeden önce bir kez sorulur ve numaralar boşluksuz kalır. */
+    @Test
+    fun savedGamesAreListedAndDeleted() {
+        assertTrue(open<GamesActivity>().get().texts().any { it.startsWith("Henüz kaydedilmiş oyunun yok.") })
+        saveGames()
+        val list = open<GamesActivity>()
+        assertEquals(listOf("Oyunlarım", "Oyun 1", "Oyun 2", "Oyun 3", "Geri"), list.get().texts())
+        list.get().press("Oyun 2")
+        list.pause().stop()
+        val page = open<ReplayActivity>(shadowOf(list.get()).nextStartedActivity).get()
+        assertEquals("Oyun 2", page.title)
+        page.press("Oyunu sil")
+        fun dialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog
+        dialog().getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(3, app.archive.games.size)
+        page.press("Oyunu sil")
+        dialog().getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(page.isFinishing)
+        assertEquals(listOf("a", "c"), app.archive.games.map { it.id })
+        list.start().resume()
+        assertEquals(listOf("Oyunlarım", "Oyun 1", "Oyun 2", "Geri"), list.get().texts())
+    }
+
+    @Test
+    fun savedGameIsPlayedBack() {
+        saveGames()
+        val page = open<ReplayActivity>(Intent().putExtra("id", "a")).get()
+        voiceReady()
+        assertTrue("Başlangıç. Beyaz sendin, seviye 2." in page.texts())
+        assertTrue("açılışta ekran okuyucuyla çakışmaz", spoken().isEmpty())
+        page.press("Sıradaki hamle")
+        assertEquals("1. hamle. Beyaz: Piyon Edirne dört. Siyah: Piyon Edirne beş.", spoken().last())
+        page.press("Sıradaki hamle")
+        assertEquals("2. hamle. Beyaz: At Fatsa üç. Oyunu bıraktın.", spoken().last())
+        page.press("Önceki hamle")
+        assertTrue(spoken().last().startsWith("1. hamle."))
+        val before = spoken().size
+        page.press("Tüm hamleleri dinle")
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(20))
+        assertEquals(listOf("1. hamle", "2. hamle"), spoken().drop(before).map { it.substringBefore(". Beyaz") })
+        assertTrue("Tüm hamleleri dinle" in page.texts())
     }
 }

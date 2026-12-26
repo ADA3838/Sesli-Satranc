@@ -47,7 +47,7 @@ class PictureTest {
         val app = RuntimeEnvironment.getApplication() as App
         val store = FakeStore().also { it.state = Store.State.NONE }
         App.createStore = { store }
-        MainActivity.createModel = { AppModel(it, app.settings, app.store, listOf(System.getenv("STOCKFISH")!!)) }
+        MainActivity.createModel = { AppModel(it, app.settings, app.store, app.archive, listOf(System.getenv("STOCKFISH")!!)) }
         ShadowTextToSpeech.addLanguageAvailability(Locale.forLanguageTag("tr-TR"))
         val intro = open<IntroActivity>()
         save(intro, "tanitim$suffix")
@@ -55,6 +55,12 @@ class PictureTest {
         save(open<SettingsActivity>(), "ayarlar$suffix", 3200)
         save(open<MenuActivity>(), "menu$suffix")
         save(open<TextActivity>(Intent().putExtra("topic", TextActivity.HELP)), "yardim$suffix")
+        for (id in listOf("a", "b", "c")) {
+            app.archive.save(satranc.FinishedGame(satranc.Side.WHITE, 2, listOf("e2e4", "e7e5", "g1f3"), "Oyunu bıraktın.", id))
+        }
+        save(open<GamesActivity>(), "oyunlarim$suffix")
+        val saved = open<ReplayActivity>(Intent().putExtra("id", "b"))
+        save(saved, "kayitli-oyun$suffix", 3200)
         app.settings.hasSeenIntro = true
         val screen = open<MainActivity>()
         shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance()).onInitListener.onInit(TextToSpeech.SUCCESS)

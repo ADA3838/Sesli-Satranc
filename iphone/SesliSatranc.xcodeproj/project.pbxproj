@@ -21,6 +21,7 @@
 		92BD27EEFD8E8B17905318D6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 60FA72A05281DB7609019B18 /* Assets.xcassets */; };
 		E767FB5BE33F24E689A35D0E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */; };
 		289B5A312D13C0181AB2F647 /* gpl3.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1989DC179C7FCC1AFB1F9935 /* gpl3.txt */; };
+		EAE36235B3E24510A4B1FFF9 /* Games.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF054066602108BF475F7FB2 /* Games.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +40,7 @@
 		60FA72A05281DB7609019B18 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1989DC179C7FCC1AFB1F9935 /* gpl3.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = gpl3.txt; sourceTree = "<group>"; };
+		AF054066602108BF475F7FB2 /* Games.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Games.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -103,6 +105,7 @@
 				60FA72A05281DB7609019B18 /* Assets.xcassets */,
 				5C8BD9C642C7E452D304532F /* PrivacyInfo.xcprivacy */,
 				1989DC179C7FCC1AFB1F9935 /* gpl3.txt */,
+				AF054066602108BF475F7FB2 /* Games.swift */,
 				F6518CE935B476A793DC0896 /* Voice.swift */,
 			);
 			name = SesliSatranc;
@@ -214,6 +217,7 @@
 				8A509C0182B9508EB7F681DE /* Settings.swift in Sources */,
 				61D043D974340DF5ED0FE451 /* Store.swift in Sources */,
 				27E56F81BEB7A0603C588FED /* Texts.swift in Sources */,
+				EAE36235B3E24510A4B1FFF9 /* Games.swift in Sources */,
 				6204C0F2A0908061C9DA89F4 /* Voice.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -282,7 +286,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Bilgi.plist;
@@ -374,7 +378,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Bilgi.plist;

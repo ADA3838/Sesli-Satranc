@@ -1,4 +1,5 @@
 import SatrancCekirdek
+import StoreKit
 import SwiftUI
 
 /// Yayınlanınca doldurulacak adresler; boş olanın düğmesi görünmez.

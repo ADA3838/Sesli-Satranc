@@ -44,6 +44,7 @@ NELER VAR
 - En iyi üç ya da beş hamle, artı eksi puan, açılış adı
 - Oyundan sonra hatalarını dinleme ve hamle hamle analiz
 - Yarım kalan oyuna sonradan devam etme
+- Oyunlarım: biten oyunlarını kaydetme ve hamle hamle dinleme
 - Konuşma hızı, işaret sesleri ve titreşim ayarları
 - Görenler için ekranda tahta, koyu görünüm
 

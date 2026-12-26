@@ -80,6 +80,12 @@ enum Texts {
         "Uygulama kapanırsa oyun saklanır, bir sonraki açılışta devam etmek isteyip istemediğin sorulur.",
       ]),
     Section(
+      title: "Oyunlarım",
+      lines: [
+        "Yeni oyun ekranında Biten oyunu kaydet seçiliyse oyun bitince Oyunlarım'a eklenir. Sesle başlatılan oyunda son seçimin geçerlidir.",
+        "Oyunlar Oyun 1, Oyun 2 diye sıralanır. Birini açınca Tüm hamleleri dinle oyunu baştan sona okur, Sıradaki hamle her dokunuşta bir hamle okur: önce beyazın, sonra siyahın hamlesi. Oyunu orada silebilirsin.",
+      ]),
+    Section(
       title: "Tahtayı sormak",
       lines: [
         "Tahtayı oku, beyaz taşlar, siyah taşlar.",
@@ -127,7 +133,7 @@ enum Texts {
     Section(
       title: "Oyunun ve ayarların",
       lines: [
-        "Yarım kalan oyunun ve seçtiğin ayarlar yalnız telefonunda durur. Uygulamayı silince onlar da silinir.",
+        "Yarım kalan oyunun, kaydettiğin oyunlar ve seçtiğin ayarlar yalnız telefonunda durur. Uygulamayı silince onlar da silinir.",
       ]),
     Section(
       title: "Abonelik",

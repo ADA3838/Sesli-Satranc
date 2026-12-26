@@ -14,8 +14,10 @@ import android.speech.tts.TextToSpeech
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.Spinner
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -36,6 +38,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowSpeechRecognizer
 import org.robolectric.shadows.ShadowTextToSpeech
+import satranc.Phrases
 import java.time.Duration
 import java.util.Locale
 
@@ -131,7 +134,9 @@ class ScreenTest {
         assertNotNull(square("Edirne iki, beyaz piyon"))
         val answer = type("Edirne dört")
         assertTrue(answer, answer.startsWith("Piyon Edirne dört. Rakip: "))
-        assertEquals(answer, spoken().last())
+        assertEquals("önce rakibin hamlesi, sonra açılış", answer, spoken()[spoken().size - 2])
+        assertTrue(spoken().last(), spoken().last().startsWith("Açılış: "))
+        assertEquals(1, screen.model.details.size)
         assertNotNull(square("Edirne iki, boş"))
         assertNotNull(square("Edirne dört, beyaz piyon"))
         assertEquals("", screen.input.text.toString())
@@ -217,13 +222,59 @@ class ScreenTest {
         assertTrue(screen.model.answer.startsWith("Mikrofon izni gerekiyor."))
     }
 
-    @Test
-    fun newGameFormStartsTimedGame() {
+    private fun openForm(): Pair<android.app.AlertDialog, List<Spinner>> {
         find(screen.window.decorView) { (it as? Button)?.text == "Yeni oyun" }!!.performClick()
         val dialog = ShadowDialog.getLatestDialog() as android.app.AlertDialog
         val pickers = mutableListOf<Spinner>()
         find(dialog.window!!.decorView) { if (it is Spinner) pickers += it; false }
-        assertEquals(4, pickers.size)
+        assertEquals(8, pickers.size)
+        main.idle()
+        return dialog to pickers
+    }
+
+    /** Puan, en iyi hamleler, açılış ve onay seçilir, uygulanır ve bir sonraki sefere hatırlanır. */
+    @Test
+    fun detailsAreChosenAndRemembered() {
+        var (dialog, pickers) = openForm()
+        assertEquals("Kaç hamle kapalıyken görünmez", View.GONE, pickers[6].visibility)
+        // TalkBack'te yukarı kaydırma: Kapalı → Yalnız yazı → Yalnız ses → Yazı ve ses
+        val score = pickers[4]
+        fun info() = score.createAccessibilityNodeInfo()
+        assertEquals("Artı eksi puanı", info().contentDescription)
+        assertEquals("Kapalı", info().stateDescription)
+        repeat(3) { assertTrue(score.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null)) }
+        assertFalse(score.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null))
+        assertEquals("Yazı ve ses", info().stateDescription)
+        pickers[5].setSelection(1)
+        main.idle()
+        assertEquals(View.VISIBLE, pickers[6].visibility)
+        pickers[6].setSelection(1)
+        pickers[7].setSelection(0)
+        (find(dialog.window!!.decorView) { it is CheckBox } as CheckBox).isChecked = true
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
+        main.idle()
+        settle()
+        assertEquals("Piyon Edirne dört, doğru mu?", type("Edirne dört"))
+        val answer = type("evet")
+        assertTrue(answer, answer.startsWith("Piyon Edirne dört. Rakip: "))
+        val details = screen.model.details
+        assertEquals(2, details.size)
+        assertTrue(details[0], details[0].startsWith("Puan: "))
+        assertTrue(details[1], details[1].startsWith("En iyi 5 hamle. 1: "))
+        assertEquals(listOf(answer, Phrases.spoken(details[0])), spoken().takeLast(2))
+
+        controller.pause().stop().destroy()
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance()).onInitListener.onInit(TextToSpeech.SUCCESS)
+        settle()
+        val again = openForm()
+        assertEquals(listOf(0, 0, 0, 0, 3, 1, 1, 0), again.second.map { it.selectedItemPosition })
+        assertTrue((find(again.first.window!!.decorView) { it is CheckBox } as CheckBox).isChecked)
+    }
+
+    @Test
+    fun newGameFormStartsTimedGame() {
+        val (dialog, pickers) = openForm()
         pickers[1].setSelection(1)
         pickers[2].setSelection(3)
         main.idle()
@@ -241,7 +292,8 @@ class ScreenTest {
             main.idle()
         }
         assertEquals("Sen 10:00, rakip 10:00", screen.model.clock)
-        assertEquals(2, screen.model.level)
+        assertEquals(2, screen.model.choices.level)
+        assertEquals(10, screen.model.choices.minutes)
     }
 
     @Test

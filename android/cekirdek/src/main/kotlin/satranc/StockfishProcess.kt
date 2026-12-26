@@ -59,6 +59,8 @@ class StockfishProcess(private val command: List<String>, private val startSecon
     }
 
     private fun run(moves: List<String>, skill: Int, depth: Int?, milliseconds: Int, lines: Int): EngineResult {
+        // Önceki derin analizden kalanlar zayıf seviyeyi güçlendirmesin.
+        if (skill < 20) send("setoption name Clear Hash")
         send("setoption name Skill Level value $skill")
         send("setoption name MultiPV value $lines")
         send("position startpos" + if (moves.isEmpty()) "" else moves.joinToString(" ", " moves "))

@@ -1,7 +1,7 @@
 # Sesli Satranç, Android denemesi
 
 Görme engelli bir oyuncunun Stockfish'e karşı Türkçe konuşarak oynadığı denemenin Android sürümü.
-iPhone denemesinin 25 Aralık 2026 sürümüyle aynı kuralları, sözleri ve özellikleri kullanır.
+iPhone denemesinin 26 Aralık 2026 sürümüyle aynı kuralları, sözleri ve özellikleri kullanır.
 
 ## Açmak için
 
@@ -19,7 +19,17 @@ TalkBack açıkken ekranın her yerinde iki parmakla çift dokunma da mikrofonu 
 
 Söylenebilecekler iPhone'dakiyle aynıdır: "Edirne dört", "At Fatsa üç", "kısa rok", "yeni oyun, seviye üç,
 siyah benim, on dakika artı beş saniye", "en iyi beş hamle", "kim önde", "Bolu dörtte ne var", "atlarım
-nerede", "tahtayı oku", "geri al", "analiz", "hangi açılış", "hatalarım", "oyunu bitir", "yardım".
+nerede", "tahtayı oku", "beyaz taşlar", "tekrar söyle", "geri al", "analiz", "hangi açılış", "hatalarım", "oyunu bitir", "yardım".
+
+"At" sözü duyulmadıysa ve kareye hem at hem piyon gidebiliyorsa uygulama "at mı, piyon mu?" diye sorar;
+"piyon Fatsa üç" dersen sormaz.
+
+## Yeni oyun ekranı
+
+Renk, seviye ve sürenin yanında her hamleden sonra verilecek bilgiler seçilir: artı eksi puanı, en iyi
+3 ya da 5 hamle ve açılış adı. Her biri kapalı, yalnız yazı, yalnız ses ya da ikisi olabilir; TalkBack'te
+satırın üstünde parmağını yukarı ya da aşağı kaydır. İstenirse hamle oynanmadan önce "doğru mu?" diye
+sorulur. Seçimler bir sonraki oyunda hazır gelir.
 
 ## Dosyalar
 

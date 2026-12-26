@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     lateinit var input: EditText
         private set
     private lateinit var heard: TextView
+    private lateinit var details: TextView
     private lateinit var clock: TextView
     private lateinit var board: BoardView
     private lateinit var gameButtons: LinearLayout
@@ -155,9 +156,11 @@ class MainActivity : Activity() {
         add(heard)
         answer = text(22f, Color.BLACK)
         add(answer)
+        details = text(20f, Color.BLACK)
+        add(details)
 
         gameButtons = row(
-            "Yeni oyun" to { NewGameDialog.show(this, model.level) { model.send(it) } },
+            "Yeni oyun" to { NewGameDialog.show(this, model.choices, model::newGame) },
             "Analiz" to { model.send("analiz") },
             "Oyunu bitir" to { model.send("oyunu bitir") },
         )
@@ -243,6 +246,7 @@ class MainActivity : Activity() {
         }
         show(heard, if (model.heard.isEmpty()) "" else "Duyduğum: ${model.heard}")
         show(answer, model.answer)
+        show(details, model.details.joinToString("\n"))
         show(clock, model.clock)
         gameButtons.visibility = if (model.isAnalysis) View.GONE else View.VISIBLE
         analysisButtons.visibility = if (model.isAnalysis) View.VISIBLE else View.GONE

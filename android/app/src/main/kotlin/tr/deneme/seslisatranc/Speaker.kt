@@ -56,7 +56,14 @@ class Speaker(context: Context) {
         onDone = done
         val isStarted = isReady &&
             tts.speak(Phrases.spoken(text), TextToSpeech.QUEUE_FLUSH, null, "$current") == TextToSpeech.SUCCESS
-        if (!isStarted) finish()
+        if (isStarted) watch(current) else finish()
+    }
+
+    /** Telefon "bitti" bildirimini kaçırırsa uygulama konuşuyor sanılıp saat donmasın. */
+    private fun watch(id: Int) {
+        main.postDelayed({
+            if (id == current && onDone != null) if (tts.isSpeaking) watch(id) else finish()
+        }, 1500)
     }
 
     fun stop() {

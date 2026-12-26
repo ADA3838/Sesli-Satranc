@@ -20,10 +20,10 @@ class GameTest {
     @Test
     fun playsAndReplies() {
         val game = Game(FakeEngine("e7e5", "b8c6"))
-        assertEquals(
-            "Piyon Edirne dört. Rakip: Piyon Edirne beş. Açılış: Şah Piyonu Açılışı.", game.says("Edirne dört"),
-        )
-        assertEquals("At Fatsa üç. Rakip: At Ceyhan altı. Açılış: Şah Atı Açılışı.", game.says("at Fatsa üç"))
+        val first = game.handle(listOf("Edirne dört"))
+        assertEquals("Piyon Edirne dört. Rakip: Piyon Edirne beş.", first.text)
+        assertEquals(listOf("Açılış: Şah Piyonu Açılışı."), first.spokenDetails)
+        assertEquals("At Fatsa üç. Rakip: At Ceyhan altı.", game.says("at Fatsa üç"))
         assertEquals("Rakip: At Ceyhan altı.", game.says("son hamle"))
         assertEquals("Ceyhan altı: siyah at.", game.says("Ceyhan altıda ne var"))
         val r = game.handle(listOf("geri al"))
@@ -41,14 +41,14 @@ class GameTest {
         assertEquals(Position.START, r.position)
         r = game.handle(listOf("hayır"))
         assertEquals(Position.START, r.position)
-        game.says("fasta üç")
-        assertEquals("Piyon Fatsa üç. Rakip: Piyon Edirne beş. Açılış: Barnes Açılışı.", game.says("evet"))
+        game.says("fasta dört")
+        assertEquals("Piyon Fatsa dört. Rakip: Piyon Edirne beş.", game.says("evet"))
     }
 
     @Test
     fun checkmateEndsGame() {
         val game = Game(FakeEngine("e7e5", "d8h4"))
-        game.says("Fatsa üç")
+        game.says("Piyon Fatsa üç")
         assertEquals(
             "Piyon Giresun dört. Rakip: Vezir Hatay dört, şah mat. Mat oldun, oyunu Stockfish kazandı.",
             game.says("Giresun dört"),
@@ -72,7 +72,7 @@ class GameTest {
         assertTrue(game.handle(listOf("yeni oyun siyah benim seviye iki")).isQuestion)
         val r = game.handle(listOf("evet"))
         assertEquals(
-            "Yeni oyun, seviye 2, siyah sensin. Rakip: Piyon Denizli dört. Açılış: Vezir Piyonu Açılışı.", r.text,
+            "Yeni oyun, seviye 2, siyah sensin. Rakip: Piyon Denizli dört.", r.text,
         )
         assertEquals(Side.BLACK, r.position.turn)
         assertEquals("Geri alınacak hamle yok.", game.says("geri al"))
@@ -110,6 +110,77 @@ class GameTest {
         )
     }
 
+    /** "At" duyulmadıysa piyon sessizce oynanmaz. */
+    @Test
+    fun missedKnightIsAsked() {
+        val question = "Fatsa üç: at mı, piyon mu?"
+        var game = Game(FakeEngine("e7e5"))
+        val r = game.handle(listOf("Fatsa 3"))
+        assertEquals(question, r.text)
+        assertTrue(r.isQuestion)
+        assertEquals(Position.START, r.position)
+        assertEquals(question, game.says("tekrar söyle"))
+        assertEquals(question, game.says("evet"))
+        assertEquals("At Fatsa üç. Rakip: Piyon Edirne beş.", game.says("ad"))
+        game = Game(FakeEngine("e7e5"))
+        game.says("Fatsa 3")
+        assertEquals("Piyon Fatsa üç. Rakip: Piyon Edirne beş.", game.says("piyon"))
+        // Başka bir seçenekte "at" duyulmuş.
+        game = Game(FakeEngine("e7e5"))
+        assertEquals("At Fatsa üç, doğru mu?", game.handle(listOf("Fatsa 3", "at Fatsa 3")).text)
+        assertEquals("At Fatsa üç. Rakip: Piyon Edirne beş.", game.says("evet"))
+    }
+
+    @Test
+    fun confirmsMovesWhenChosen() {
+        val game = Game(FakeEngine("e7e5"))
+        game.preferences = Preferences(confirmsMoves = true)
+        assertEquals("At Fatsa üç, doğru mu?", game.says("at Fatsa üç"))
+        assertTrue(game.handle(listOf("tekrar söyle")).isQuestion)
+        assertEquals(Position.START, game.handle(listOf("hayır")).position)
+        game.says("Edirne dört")
+        assertEquals("Piyon Edirne dört. Rakip: Piyon Edirne beş.", game.says("evet"))
+    }
+
+    @Test
+    fun detailsFollowPreferences() {
+        val after = EngineResult("g1f3", listOf(Line("g1f3", 30), Line("f1c4", 20), Line("d2d4", 10)))
+        fun play(preferences: Preferences): Reply {
+            val game = Game(FakeEngine(listOf(EngineResult("e7e5"), after)))
+            game.preferences = preferences
+            return game.handle(listOf("Edirne dört"))
+        }
+        val off = Preferences(opening = Delivery.OFF)
+        val moves = "En iyi 3 hamle. 1: At Fatsa üç, +0,3. 2: Fil Ceyhan dört, +0,2. 3: Piyon Denizli dört, +0,1."
+        var r = play(off.copy(score = Delivery.BOTH, bestMoves = Delivery.TEXT))
+        assertEquals(listOf("Puan: +0,3.", moves), r.shownDetails)
+        assertEquals(listOf("Puan: +0,3."), r.spokenDetails)
+        r = play(off.copy(score = Delivery.VOICE, bestMoves = Delivery.VOICE))
+        assertEquals(emptyList<String>(), r.shownDetails)
+        assertEquals(listOf("Puan: +0,3.", moves), r.spokenDetails)
+        r = play(off)
+        assertEquals(emptyList<String>(), r.shownDetails + r.spokenDetails)
+        // Puan gelmezse hamleler yine tahtada kalır.
+        val game = Game(FakeEngine("e7e5"))
+        game.preferences = Preferences(score = Delivery.BOTH)
+        r = game.handle(listOf("Edirne dört"))
+        assertEquals("Piyon Edirne dört. Rakip: Piyon Edirne beş.", r.text)
+        assertEquals(listOf("Açılış: Şah Piyonu Açılışı."), r.spokenDetails)
+    }
+
+    /** Oyun sürerken sorulan soru süreyi dondurmaz. */
+    @Test
+    fun clockRunsDuringQuestion() {
+        val t = 1000.0
+        val game = Game(FakeEngine("e7e5", "b8c6"))
+        val first = game.handle(listOf("yeni oyun beyaz benim seviye bir iki dakika artı 5 saniye"), t)
+        assertEquals(GameChoice(SideChoice.WHITE, 1, TimeControl(2, 5)), first.started)
+        game.handle(listOf("Edirne dört"), t)
+        assertTrue(game.handle(listOf("Fatsa üç"), t).isQuestion)
+        game.startClock(t + 10)
+        assertEquals(100.0, game.clockTimes(t + 30)!!.first, 0.01)
+    }
+
     @Test
     fun unclearAnswerKeepsQuestion() {
         val game = Game(FakeEngine("e7e5"))
@@ -127,7 +198,7 @@ class GameTest {
         val game = Game(FakeEngine("e7e5"))
         val played = game.handle(listOf("Edirne dört"))
         for (heard in listOf(emptyList(), listOf("hava çok güzel"))) {
-            assertEquals(played.copy(isUnclear = true), game.handle(heard))
+            assertEquals(played.copy(isUnclear = true, spokenDetails = emptyList()), game.handle(heard))
         }
     }
 

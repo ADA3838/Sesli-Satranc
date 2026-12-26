@@ -20,13 +20,23 @@ Büyük Konuş düğmesine bir kez dokun ve söyle; VoiceOver açıkken ekranın
 çift dokunabilirsin. Söz anlaşılınca mikrofon kendisi kapanır, kapandığını kısa bir ses bildirir.
 Söz anlaşılmazsa uygulama konuşmaz, kısa bir ses çalar ve titreşir.
 
+"At" sözü duyulmadıysa ve kareye hem at hem piyon gidebiliyorsa uygulama "at mı, piyon mu?" diye sorar;
+"piyon Fatsa üç" dersen sormaz.
+
+## Yeni oyun ekranı
+
+Renk, seviye ve sürenin yanında her hamleden sonra verilecek bilgiler seçilir: artı eksi puanı, en iyi
+3 ya da 5 hamle ve açılış adı. Her biri kapalı, yalnız yazı, yalnız ses ya da ikisi olabilir; VoiceOver'da
+satırın üstünde parmağını yukarı ya da aşağı kaydır. İstenirse hamle oynanmadan önce "doğru mu?" diye
+sorulur. Seçimler bir sonraki oyunda hazır gelir.
+
 ## Neler söylenebilir
 
 - Hamle: "Edirne dört", "At Fatsa üç", "Kale alır Denizli beş", "kısa rok"
 - Oyun: "Yeni oyun, seviye üç, siyah benim, on dakika artı beş saniye" (eksik söylenen renk ve seviye sorulur), "geri al", "oyunu bitir"
 - Analiz: "Analiz", "geri", "ileri", "başa dön", "on ikinci hamleye git", iki taraf için hamle, "oyuna dön"
 - Soru: "Hangi açılış?", "Ne kadar sürem kaldı?", "En iyi hamle ne?" (üç hamle), "En iyi beş hamle", "Kim önde?", "Bolu dörtte ne var?", "Atlarım nerede?", "Tahtayı oku",
-  "Son hamle", "Hatalarımı söyle", "Yardım"
+  "Beyaz taşlar", "Son hamle", "Tekrar söyle", "Hatalarımı söyle", "Yardım"
 
 Sütunlar şehir adıyla söylenir: Ankara, Bolu, Ceyhan, Denizli, Edirne, Fatsa, Giresun, Hatay.
 "e4" ya da Bursa, Erzurum, Gaziantep gibi yaygın başka şehirler de anlaşılır.

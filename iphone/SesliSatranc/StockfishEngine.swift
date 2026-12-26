@@ -13,6 +13,7 @@ actor StockfishEngine: ChessEngine {
   private var engine: Engine?
   private var waiter: CheckedContinuation<EngineResult, Error>?
   private var searchID = 0
+  private var hasAnswered = false
   private var collector = LineCollector()
 
   /// Ağ dosyalarını yüklemek biraz sürer; uygulama açılınca çağrılır.
@@ -59,6 +60,8 @@ actor StockfishEngine: ChessEngine {
     async throws -> EngineResult
   {
     guard let engine else { throw Failure.didNotStart }
+    // Önceki derin analizden kalanlar zayıf seviyeyi güçlendirmesin.
+    if skill < 20 { await engine.send(command: .setoption(id: "Clear Hash")) }
     await engine.send(command: .setoption(id: "Skill Level", value: "\(skill)"))
     await engine.send(command: .setoption(id: "MultiPV", value: "\(lines)"))
     await engine.send(command: .position(.startpos, moves: moves.isEmpty ? nil : moves))
@@ -69,7 +72,9 @@ actor StockfishEngine: ChessEngine {
       waiter = continuation
       Task { await engine.send(command: .go(depth: depth, movetime: milliseconds)) }
       Task { [weak self] in
-        try? await Task.sleep(nanoseconds: UInt64(milliseconds + 4000) * 1_000_000)
+        // İlk aramada veri dosyaları da yüklenir; sonrakilerde uzun bekleme oyunu donmuş gösterir.
+        let slack = await self?.hasAnswered == true ? 1500 : 4000
+        try? await Task.sleep(nanoseconds: UInt64(milliseconds + slack) * 1_000_000)
         await self?.timeOut(id)
       }
     }
@@ -106,6 +111,7 @@ actor StockfishEngine: ChessEngine {
   private func finish(_ id: Int, _ move: String) {
     guard id == searchID, let waiter else { return }
     self.waiter = nil
+    hasAnswered = true
     waiter.resume(returning: EngineResult(bestMove: move, lines: collector.lines))
   }
 }

@@ -97,5 +97,32 @@ final class StockfishTests: XCTestCase {
     await engine.quit()
     print(log.joined(separator: "\n"))
   }
+
+  func testIncrementClockKeepsRunning() async throws {
+    guard let path = ProcessInfo.processInfo.environment["STOCKFISH"] else {
+      throw XCTSkip("STOCKFISH verilmedi")
+    }
+    let engine = try ProcessEngine(path: path)
+    let game = Game(engine: engine)
+    func talk(_ text: String) async -> Reply { await game.handle([text]) }
+    // Eklemeli saat uzun oyunda da her hamleden sonra yeniden işler.
+    var p = Preferences()
+    (p.score, p.bestMoves, p.bestCount) = (.both, .both, 5)
+    await game.setPreferences(p)
+    var r = await talk("yeni oyun, seviye 1, beyaz, 3 dakika artı 2 saniye")
+    for i in 0..<14 where !r.position.legalMoves.isEmpty {
+      let before = r.position
+      let best = await talk("en iyi tek hamle").text.dropFirst("En iyi hamle: ".count)
+      r = await talk(best.split(separator: ".")[0].components(separatedBy: ", ").dropLast().joined(separator: ", "))
+      if r.position == before || r.position.legalMoves.isEmpty || !r.text.contains("Rakip:") { break }
+      XCTAssertTrue(r.shownDetails.contains { $0.hasPrefix("Puan: ") }, r.text)
+      if r.text.contains("berabere") { break }
+      let now = Date()
+      await game.startClock(at: now)
+      let (a, b) = (await game.clockTimes(at: now)!.player, await game.clockTimes(at: now + 4)!.player)
+      XCTAssertEqual(a - b, 4, accuracy: 0.01, "\(i). hamleden sonra saat durdu")
+    }
+    await engine.quit()
+  }
 }
 #endif

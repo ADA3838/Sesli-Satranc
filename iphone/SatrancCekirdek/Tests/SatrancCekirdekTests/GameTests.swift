@@ -23,9 +23,11 @@ final class GameTests: XCTestCase {
   func testPlaysAndReplies() async {
     let game = Game(engine: FakeEngine("e7e5", "b8c6"))
     var r = await game.handle(["Edirne dört"])
-    XCTAssertEqual(r.text, "Piyon Edirne dört. Rakip: Piyon Edirne beş. Açılış: Şah Piyonu Açılışı.")
+    XCTAssertEqual(r.text, "Piyon Edirne dört. Rakip: Piyon Edirne beş.")
+    XCTAssertEqual(r.spokenDetails, ["Açılış: Şah Piyonu Açılışı."])
     r = await game.handle(["at Fatsa üç"])
-    XCTAssertEqual(r.text, "At Fatsa üç. Rakip: At Ceyhan altı. Açılış: Şah Atı Açılışı.")
+    XCTAssertEqual(r.text, "At Fatsa üç. Rakip: At Ceyhan altı.")
+    XCTAssertTrue(r.shownDetails[0].hasPrefix("Açılış: Şah Atı Açılışı"), "\(r.shownDetails)")
     r = await game.handle(["son hamle"])
     XCTAssertEqual(r.text, "Rakip: At Ceyhan altı.")
     r = await game.handle(["Ceyhan altıda ne var"])
@@ -45,14 +47,14 @@ final class GameTests: XCTestCase {
     XCTAssertEqual(r.position, .start)
     r = await game.handle(["hayır"])
     XCTAssertEqual(r.position, .start)
-    _ = await game.handle(["fasta üç"])
+    _ = await game.handle(["fasta dört"])
     r = await game.handle(["evet"])
-    XCTAssertEqual(r.text, "Piyon Fatsa üç. Rakip: Piyon Edirne beş. Açılış: Barnes Açılışı.")
+    XCTAssertEqual(r.text, "Piyon Fatsa dört. Rakip: Piyon Edirne beş.")
   }
 
   func testCheckmateEndsGame() async {
     let game = Game(engine: FakeEngine("e7e5", "d8h4"))
-    _ = await game.handle(["Fatsa üç"])
+    _ = await game.handle(["Piyon Fatsa üç"])
     var r = await game.handle(["Giresun dört"])
     XCTAssertEqual(
       r.text,
@@ -75,7 +77,7 @@ final class GameTests: XCTestCase {
     var r = await game.handle(["yeni oyun siyah benim seviye iki"])
     XCTAssertTrue(r.isQuestion)
     r = await game.handle(["evet"])
-    XCTAssertEqual(r.text, "Yeni oyun, seviye 2, siyah sensin. Rakip: Piyon Denizli dört. Açılış: Vezir Piyonu Açılışı.")
+    XCTAssertEqual(r.text, "Yeni oyun, seviye 2, siyah sensin. Rakip: Piyon Denizli dört.")
     XCTAssertEqual(r.position.turn, .black)
     r = await game.handle(["geri al"])
     XCTAssertEqual(r.text, "Geri alınacak hamle yok.")
@@ -114,6 +116,96 @@ final class GameTests: XCTestCase {
     let r = await game.handle(["en iyi iki hamle"])
     XCTAssertEqual(
       r.text, "En iyi 2 hamle. 1: Piyon Edirne dört, +0,3. 2: Piyon Denizli dört, +0,3.")
+  }
+
+  /// "At" duyulmadıysa piyon sessizce oynanmaz.
+  func testMissedKnightIsAsked() async {
+    func game() -> Game { Game(engine: FakeEngine("e7e5")) }
+    var g = game()
+    var r = await g.handle(["Fatsa 3"])
+    XCTAssertEqual(r.text, "Fatsa üç: at mı, piyon mu?")
+    XCTAssertTrue(r.isQuestion)
+    XCTAssertEqual(r.position, .start)
+    r = await g.handle(["tekrar söyle"])
+    XCTAssertEqual(r.text, "Fatsa üç: at mı, piyon mu?")
+    r = await g.handle(["evet"])
+    XCTAssertEqual(r.text, "Fatsa üç: at mı, piyon mu?")
+    r = await g.handle(["ad"])
+    XCTAssertTrue(r.text.hasPrefix("At Fatsa üç. Rakip"), r.text)
+    g = game()
+    _ = await g.handle(["Fatsa 3"])
+    r = await g.handle(["piyon"])
+    XCTAssertTrue(r.text.hasPrefix("Piyon Fatsa üç. Rakip"), r.text)
+    // Başka bir seçenekte "at" duyulmuş.
+    g = game()
+    r = await g.handle(["Fatsa 3", "at Fatsa 3"])
+    XCTAssertEqual(r.text, "At Fatsa üç, doğru mu?")
+    r = await g.handle(["evet"])
+    XCTAssertTrue(r.text.hasPrefix("At Fatsa üç. Rakip"), r.text)
+  }
+
+  func testConfirmsMovesWhenChosen() async {
+    let game = Game(engine: FakeEngine("e7e5"))
+    var p = Preferences()
+    p.confirmsMoves = true
+    await game.setPreferences(p)
+    var r = await game.handle(["at Fatsa üç"])
+    XCTAssertEqual(r.text, "At Fatsa üç, doğru mu?")
+    XCTAssertEqual(r.position, .start)
+    r = await game.handle(["tekrar söyle"])
+    XCTAssertTrue(r.isQuestion)
+    r = await game.handle(["hayır"])
+    XCTAssertEqual(r.position, .start)
+    r = await game.handle(["Edirne dört"])
+    r = await game.handle(["evet"])
+    XCTAssertTrue(r.text.hasPrefix("Piyon Edirne dört. Rakip"), r.text)
+  }
+
+  func testDetailsFollowPreferences() async {
+    func line(_ m: String, _ cp: Int) -> Line { Line(move: m, centipawns: cp) }
+    let after = EngineResult(
+      bestMove: "g1f3", lines: [line("g1f3", 30), line("f1c4", 20), line("d2d4", 10)])
+    func play(_ change: (inout Preferences) -> Void) async -> Reply {
+      let game = Game(engine: FakeEngine(results: [EngineResult(bestMove: "e7e5"), after]))
+      var p = Preferences()
+      p.opening = .off
+      change(&p)
+      await game.setPreferences(p)
+      return await game.handle(["Edirne dört"])
+    }
+    let moves = "En iyi 3 hamle. 1: At Fatsa üç, +0,3. 2: Fil Ceyhan dört, +0,2. 3: Piyon Denizli dört, +0,1."
+    var r = await play { $0.score = .both; $0.bestMoves = .text }
+    XCTAssertEqual(r.shownDetails, ["Puan: +0,3.", moves])
+    XCTAssertEqual(r.spokenDetails, ["Puan: +0,3."])
+    r = await play { $0.score = .voice; $0.bestMoves = .voice }
+    XCTAssertEqual(r.shownDetails, [])
+    XCTAssertEqual(r.spokenDetails, ["Puan: +0,3.", moves])
+    r = await play { _ in }
+    XCTAssertEqual(r.shownDetails + r.spokenDetails, [])
+    // Puan gelmezse hamleler yine tahtada kalır.
+    let game = Game(engine: FakeEngine("e7e5"))
+    var p = Preferences()
+    p.score = .both
+    await game.setPreferences(p)
+    r = await game.handle(["Edirne dört"])
+    XCTAssertEqual(r.text, "Piyon Edirne dört. Rakip: Piyon Edirne beş.")
+    XCTAssertEqual(r.spokenDetails, ["Açılış: Şah Piyonu Açılışı."])
+  }
+
+  /// Oyun sürerken sorulan soru süreyi dondurmaz.
+  func testClockRunsDuringQuestion() async {
+    let t = Date()
+    let game = Game(engine: FakeEngine("e7e5", "b8c6"))
+    let first = await game.handle(
+      ["yeni oyun beyaz benim seviye bir iki dakika artı 5 saniye"], heardAt: t)
+    XCTAssertEqual(
+      first.started, GameChoice(side: .white, level: 1, clock: TimeControl(minutes: 2, increment: 5)))
+    _ = await game.handle(["Edirne dört"], heardAt: t)
+    let r = await game.handle(["Fatsa üç"], heardAt: t)
+    XCTAssertTrue(r.isQuestion)
+    await game.startClock(at: t + 10)
+    let times = await game.clockTimes(at: t + 30)
+    XCTAssertEqual(times?.player, 100)
   }
 
   func testUnclearAnswerKeepsQuestion() async {

@@ -16,6 +16,11 @@ data class Reply(
     val isUnclear: Boolean,
     /** Yeni oyun ekranında hazır gelsin diye. */
     val level: Int,
+    /** Puan, en iyi hamleler ve açılış adı: ekranda duracak ve text'ten sonra söylenecek olanlar. */
+    val shownDetails: List<String> = emptyList(),
+    val spokenDetails: List<String> = emptyList(),
+    /** Bu yanıtla yeni bir oyun başladıysa seçimleri. */
+    val started: GameChoice? = null,
 )
 
 sealed interface ClockEvent {
@@ -84,7 +89,13 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
     private var player = Side.WHITE
     private var level = level.coerceIn(1, LEVELS.size)
     private var clock: Clock? = null
-    private var openingFamily: String? = null
+    /** Her hamleden sonra verilecek bilgiler ve hamle onayı. */
+    var preferences = Preferences()
+
+    private class Detail(val text: String, val delivery: Delivery, val isNew: Boolean)
+
+    private var details = emptyList<Detail>()
+    private var openingName: String? = null
     private var pending: Pending? = null
     private var result: String? = null
     private var lastText = ""
@@ -114,9 +125,13 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
 
     // Saat
 
-    /** Uygulama sustu, sıra oyuncuda: süre işlemeye başlar. Lichess'teki gibi ilk hamleler beklenir. */
+    /**
+     * Rakibin hamlesi söylendi, sıra oyuncuda: süre işlemeye başlar. Lichess'teki gibi ilk hamleler beklenir.
+     * Oyun sürerken sorulan "doğru mu?" gibi sorular süreyi durdurmaz.
+     */
     fun startClock(now: Double = nowSeconds()) {
-        if (result == null && analysis == null && pending == null && position.turn == player && game.moves.size >= 2) {
+        val isChoosingGame = pending is Pending.AskSide || pending is Pending.AskLevel
+        if (result == null && analysis == null && !isChoosingGame && position.turn == player && game.moves.size >= 2) {
             clock?.run(now)
         }
     }
@@ -159,6 +174,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
         if (heard.isEmpty()) return reply(lastText, unclear = true)
 
         pending?.let { question ->
+            if (Turkish.command(heard[0]) == Command.Plain.REPEAT_LAST) return reply(lastText, question = true)
             pending = null
             for (text in heard) resolve(question, text)?.let { return it }
             // Yanıt anlaşılmadıysa soru unutulmaz.
@@ -179,13 +195,17 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
             when (val found = Turkish.move(text, position)) {
                 is MoveResult.Legal -> {
                     over?.let { return say(it) }
-                    if (found.uncertain || i > 0) {
-                        pending = Pending.ConfirmMove(found.move)
-                        return say("${Phrases.move(found.move, position)}, doğru mu?", question = true)
-                    }
-                    return play(found.move)
+                    val asks = found.uncertain || i > 0 || (preferences.confirmsMoves && analysis == null)
+                    return if (asks) confirm(found.move) else play(found.move)
                 }
-                is MoveResult.Ambiguous -> if (i == 0) return ask(found.moves)
+                is MoveResult.Ambiguous -> if (i == 0) {
+                    // "At" sözü ilk seçenekte kaçmış, bir başkasında duyulmuş olabilir: evet ya da hayır yeter.
+                    if (over == null && kinds(found.moves).size > 1) {
+                        heard.drop(1).firstNotNullOfOrNull { (Turkish.move(it, position) as? MoveResult.Legal)?.move }
+                            ?.takeIf { it in found.moves }?.let { return confirm(it) }
+                    }
+                    return ask(found.moves)
+                }
                 is MoveResult.Illegal -> firstIllegal = firstIllegal ?: found.spoken
                 MoveResult.NotAMove -> {}
             }
@@ -212,6 +232,11 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
             }
             is Pending.Choose -> {
                 if (isNo) return say("Tamam. Hamleni yeniden söyle.")
+                if (isYes) {
+                    // "At mı, piyon mu?" sorusuna evet yanıt değildir.
+                    pending = question
+                    return reply(lastText, question = true)
+                }
                 if (answer != null) return null
                 val left = Turkish.narrow(question.options, text, position)
                 when {
@@ -267,10 +292,28 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
         }
     }
 
+    private fun confirm(move: Move): Reply {
+        pending = Pending.ConfirmMove(move)
+        return say("${Phrases.move(move, position)}, doğru mu?", question = true)
+    }
+
+    private fun kinds(options: List<Move>): List<Kind> {
+        val found = options.map { position[it.from]!!.kind }
+        return listOf(Kind.KNIGHT, Kind.BISHOP, Kind.ROOK, Kind.QUEEN, Kind.KING, Kind.PAWN).filter { it in found }
+    }
+
     private fun ask(options: List<Move>): Reply {
         over?.let { return say(it) }
         pending = Pending.Choose(options)
         if (options.all(position::isCastling)) return say("Kısa rok mu, uzun rok mu?", question = true)
+        val kinds = kinds(options)
+        if (kinds.size > 1) {
+            val names = kinds.joinToString(", ") {
+                val ask = if (it == Kind.KNIGHT || it == Kind.KING) "mı" else if (it == Kind.PAWN) "mu" else "mi"
+                "${Phrases.name(it)} $ask"
+            }
+            return say("${Phrases.square(options[0].to)}: $names?", question = true)
+        }
         val names = options.map { "${Phrases.square(it.from)} karesindeki ${Phrases.name(position[it.from]!!.kind)}" }
         return say("Hangisi? ${names.joinToString(", ya da ")}.", question = true)
     }
@@ -323,7 +366,8 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
         try {
             val text = "$mine. ${engineMove()}"
             clock?.let { if (game.moves.size > 2) it.player += it.control.increment }
-            return say(text)
+            updateDetails()
+            return say(text, speaksDetails = true)
         } catch (e: EngineException) {
             // Hamle tahtada yarım kalmasın: sıra yeniden oyuncuya geçer.
             game.pop()
@@ -341,16 +385,32 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
         clock?.let {
             if (game.moves.size >= 2) it.engine = maxOf(1.0, it.engine - (nowSeconds() - started)) + it.control.increment
         }
-        var text = "Rakip: ${Phrases.move(move, game.position)}."
+        val text = "Rakip: ${Phrases.move(move, game.position)}."
         push(move)
-        result?.let { return "$text $it" }
-        // Açılışın adı yalnız değişince söylenir.
-        val opening = Opening.find(game.shownPositions)
-        if (opening != null && opening.family != openingFamily) {
-            openingFamily = opening.family
-            text += " Açılış: ${opening.family}."
+        return result?.let { "$text $it" } ?: text
+    }
+
+    /** Seçilen bilgileri oyunun son konumu için yeniler. Bulunamayan bilgi oyunu durdurmaz. */
+    private fun updateDetails() {
+        details = emptyList()
+        if (result != null || analysis != null || game.moves.isEmpty()) return
+        val wantsMoves = preferences.bestMoves != Delivery.OFF
+        if (preferences.score != Delivery.OFF || wantsMoves) {
+            try {
+                val lines = analyse(
+                    if (wantsMoves) 1000 else 500, lines = if (wantsMoves) preferences.bestCount else 1,
+                ).lines
+                lines.firstOrNull()?.let { details += Detail("Puan: ${score(it)}.", preferences.score, true) }
+                if (wantsMoves) details += Detail(bestMovesText(lines), preferences.bestMoves, true)
+            } catch (_: EngineException) {
+                // Bilgi bu hamlede eksik kalır.
+            }
         }
-        return text
+        Opening.find(game.shownPositions)?.let {
+            // Açılışın adı yazıda durur, yalnız değişince söylenir.
+            details += Detail("Açılış: ${it.name}.", preferences.opening, it.name != openingName)
+            openingName = it.name
+        }
     }
 
     private fun checked(uci: String, p: Position): Move =
@@ -382,13 +442,18 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
         }
         game = Board()
         result = null
-        openingFamily = null
+        details = emptyList()
+        openingName = null
         var intro = "Yeni oyun, seviye $level, ${Phrases.name(player)} sensin."
         clock?.control?.let {
             intro += " Süre ${it.minutes} dakika"
             intro += if (it.increment > 0) ", hamle başına ${it.increment} saniye ek." else "."
         }
-        return say(if (player == Side.WHITE) "$intro Hamleni söyle." else "$intro ${engineMove()}")
+        val started = GameChoice(setup.side, level, clock?.control)
+        if (player == Side.WHITE) return say("$intro Hamleni söyle.", started = started)
+        val first = engineMove()
+        updateDetails()
+        return say("$intro $first", speaksDetails = true, started = started)
     }
 
     // Analiz
@@ -446,6 +511,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
             val p = position[command.square]
             say(if (p == null) "$name boş." else "$name: ${Phrases.name(p.side)} ${Phrases.name(p.kind)}.")
         }
+        is Command.Pieces -> say(Phrases.pieces(command.side, position, command.kind))
         is Command.WhereIs -> {
             val sides = when (command.mine) {
                 true -> listOf(player)
@@ -529,14 +595,17 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
 
     private fun bestMoves(count: Int): Reply {
         if (position.legalMoves.isEmpty()) return say(over ?: "Bu konumda hamle yok.")
-        val texts = analyse(1500, lines = count).lines.map {
+        return say(bestMovesText(analyse(1500, lines = count).lines))
+    }
+
+    private fun bestMovesText(lines: List<Line>): String {
+        val texts = lines.map {
             "${Phrases.move(checked(it.move, position), position)}, ${score(it)}"
         }
         if (texts.isEmpty()) throw EngineException("Puan gelmedi")
-        if (texts.size == 1) return say("En iyi hamle: ${texts[0]}.")
-        return say(
-            "En iyi ${texts.size} hamle. " + texts.withIndex().joinToString(" ") { (i, text) -> "${i + 1}: $text." },
-        )
+        if (texts.size == 1) return "En iyi hamle: ${texts[0]}."
+        return "En iyi ${texts.size} hamle. " +
+            texts.withIndex().joinToString(" ") { (i, text) -> "${i + 1}: $text." }
     }
 
     /** Analizde "sen" ve "rakip" yerine renk söylenir. */
@@ -562,6 +631,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
         val last = game.moves.lastOrNull()?.let {
             " Rakibin son hamlesi: ${Phrases.move(it, game.positions[game.index - 1])}."
         }
+        updateDetails()
         return say("Hamleni geri aldım.${last ?: ""} Sıra sende.")
     }
 
@@ -612,13 +682,22 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
 
     // Yanıt
 
-    private fun say(text: String, question: Boolean = false): Reply {
+    private fun say(
+        text: String, question: Boolean = false, speaksDetails: Boolean = false, started: GameChoice? = null,
+    ): Reply {
         lastText = text
-        return reply(text, question)
+        val spoken = if (speaksDetails && result == null) details.filter { it.isNew && it.delivery.isSpoken } else emptyList()
+        return reply(text, question).copy(spokenDetails = spoken.map { it.text }, started = started)
     }
 
-    private fun reply(text: String, question: Boolean = false, unclear: Boolean = false) =
-        Reply(text, position, board.shownMoves.lastOrNull(), question, analysis != null, unclear, level)
+    private fun reply(text: String, question: Boolean = false, unclear: Boolean = false): Reply {
+        // Bilgiler oyunun son konumunundur; analizde ya da biten oyunda eskimiş olur.
+        val shown = if (analysis == null && result == null) details.filter { it.delivery.isShown } else emptyList()
+        return Reply(
+            text, position, board.shownMoves.lastOrNull(), question, analysis != null, unclear, level,
+            shownDetails = shown.map { it.text },
+        )
+    }
 
     private companion object {
         /** Lichess'teki gibi 1'den 8'e; ilk seviyeler hem zayıf hem sığ düşünür. */
@@ -630,7 +709,7 @@ class Game(private val engine: ChessEngine, level: Int = 1) {
         const val HELP = "Hamle için taşı ve kareyi söyle: At Fatsa üç, Edirne dört, kısa rok. " +
             "Sütunlar: Ankara, Bolu, Ceyhan, Denizli, Edirne, Fatsa, Giresun, Hatay. " +
             "Şunları da sorabilirsin: en iyi üç hamle, en iyi beş hamle, kim önde, Bolu dörtte ne var, " +
-            "atlarım nerede, tahtayı oku, son hamle, geri al, hangi açılış, ne kadar sürem kaldı, hatalarım, analiz. " +
+            "atlarım nerede, tahtayı oku, beyaz taşlar, son hamle, tekrar söyle, geri al, hangi açılış, ne kadar sürem kaldı, hatalarım, analiz. " +
             "Yeni oyun için: yeni oyun, seviye beş, siyah benim, on dakika artı beş saniye. " +
             "Oyunu bırakmak için: oyunu bitir. Puanda artı beyazın, eksi siyahın önde olduğunu gösterir."
 

@@ -15,6 +15,8 @@ sealed interface Command {
     data class SquareInfo(val square: Square) : Command
     /** kind null ise bütün taşlar; mine null ise iki taraf. */
     data class WhereIs(val kind: Kind?, val mine: Boolean?) : Command
+    /** "beyaz taşlar", "siyah atlar nerede" */
+    data class Pieces(val side: Side, val kind: Kind?) : Command
     enum class Plain : Command {
         CLOCK, OPENING, SAME, ANALYSIS, LEAVE_ANALYSIS, GO_TO_START, GO_TO_END, EVALUATE, READ_BOARD, LAST_MOVE,
         HISTORY, TAKE_BACK, REVIEW, REPEAT_LAST, HELP, RESIGN, WHOSE_TURN, YES, NO,
@@ -46,6 +48,8 @@ data class Spoken(
     /** true kısa rok, false uzun rok */
     val castleShort: Boolean? = null,
     val saysCastle: Boolean = false,
+    /** Karenin önünde "at" sözünün yanlış duyulmuş hali var: "ad Fatsa üç" */
+    val soundsLikeKnight: Boolean = false,
     val uncertain: Boolean = false,
 )
 
@@ -83,6 +87,12 @@ object Turkish {
         "kırar", "kır", "x",
     )
     private val castleWords = setOf("rok", "rock", "roku", "ruk", "kısarok", "uzunrok")
+
+    /** Ses tanımanın kısa "at" sözü yerine yazabildikleri. */
+    private val knightLike = setOf(
+        "a", "ad", "adı", "ah", "ak", "ap", "art", "as", "et", "had", "hat", "hatt", "kat", "ot", "sat",
+        "yat", "atla", "atlar",
+    )
 
     // Metni parçalama
 
@@ -169,6 +179,12 @@ object Turkish {
 
     private fun piece(token: String): Kind? = pieceStems.firstOrNull { hasStem(token, it.first) }?.second
 
+    /** "atfatsa", "atf" gibi kareye yapışmış "at" sözünün sütunu. */
+    private fun fileAfterKnight(token: String): Int? = listOf("at", "ad", "hat").firstNotNullOfOrNull { start ->
+        val rest = token.removePrefix(start)
+        if (rest == token) null else cityFile(rest) ?: letterNames.indexOrNull { rest in it }
+    }
+
     // Hamle parçaları
 
     fun parse(text: String): Spoken {
@@ -179,6 +195,7 @@ object Turkish {
         var capture = false
         var saysCastle = false
         var uncertain = false
+        var soundsLikeKnight = false
         var pieceAfterSquare: Kind? = null
         var i = 0
         while (i < t.size) {
@@ -212,6 +229,11 @@ object Turkish {
                 }
             } else if (token in captureWords) {
                 capture = true
+            } else if (nextRank != null && squares.isEmpty() && fileAfterKnight(token) != null) {
+                squares += Square(fileAfterKnight(token)!!, nextRank)
+                soundsLikeKnight = true
+                i += 2
+                continue
             } else {
                 val near = if (nextRank == null) null else fuzzyCityFile(token)
                 if (near != null) {
@@ -219,6 +241,11 @@ object Turkish {
                     uncertain = true
                     pieceAfterSquare = null
                     i += 2
+                    continue
+                }
+                if (token in knightLike && squares.isEmpty()) {
+                    soundsLikeKnight = true
+                    i++
                     continue
                 }
                 val nearPiece = listOf("kale", "vezir", "piyon").firstOrNull { distance(token, it) == 1 }
@@ -235,7 +262,9 @@ object Turkish {
             t.any { it == "uzun" || it == "büyük" || it == "uzunrok" } -> false
             else -> null
         }
-        return Spoken(piece, squares, fromFile, capture, pieceAfterSquare, castleShort, saysCastle, uncertain)
+        return Spoken(
+            piece, squares, fromFile, capture, pieceAfterSquare, castleShort, saysCastle, soundsLikeKnight, uncertain,
+        )
     }
 
     fun move(text: String, position: Position): MoveResult {
@@ -261,12 +290,20 @@ object Turkish {
                 (!s.capture || position.captured(m) != null) &&
                 (m.promotion == null || m.promotion == (s.promotion ?: Kind.QUEEN))
         }
+        if (s.piece == null && s.soundsLikeKnight) {
+            val knights = matches(Kind.KNIGHT)
+            if (knights.size == 1) return MoveResult.Legal(knights[0], true)
+            if (knights.isNotEmpty()) return MoveResult.Ambiguous(knights)
+        }
         // Taş adı yoksa hamle piyonundur, "Edirne dört" gibi.
         var found = matches(s.piece ?: if (from == null) Kind.PAWN else null)
         var guessed = false
         if (found.isEmpty() && s.piece == null && from == null) {
             found = matches(null)
             guessed = true
+        } else if (s.piece == null && from == null && s.fromFile == null) {
+            // Kısa "at" sözü duyulmamış olabilir: at da gidebiliyorsa sorulur.
+            found = matches(Kind.KNIGHT) + found
         }
         return when (found.size) {
             0 -> MoveResult.Illegal(s)
@@ -277,8 +314,11 @@ object Turkish {
 
     /** "Hangi at?" sorusuna verilen yanıtla seçenekleri daraltır. */
     fun narrow(moves: List<Move>, text: String, position: Position): List<Move> {
-        val s = parse(text)
         val words = tokens(text).toSet()
+        val s = parse(text).let {
+            val isKnight = it.piece == null && (it.soundsLikeKnight || words.any(knightLike::contains))
+            if (isKnight) it.copy(piece = Kind.KNIGHT) else it
+        }
         val short = "kısa" in words
         val long = "uzun" in words
         if (s.piece == null && s.squares.isEmpty() && s.fromFile == null && s.castleShort == null && !short && !long) {
@@ -312,6 +352,9 @@ object Turkish {
             has("siyah") -> SideChoice.BLACK
             has("rastgele", "rasgele", "fark etmez", "farketmez") -> SideChoice.RANDOM
             else -> null
+        }
+        if (has("taş", "nerede", "nerde") && (side == SideChoice.WHITE || side == SideChoice.BLACK)) {
+            return Command.Pieces(if (side == SideChoice.WHITE) Side.WHITE else Side.BLACK, kindIn(t))
         }
         val numbers = numbers(text)
         val clock = clock(t, numbers)
@@ -357,25 +400,27 @@ object Turkish {
         if (has("son hamle", "ne oynadı")) return Command.Plain.LAST_MOVE
         if (has("sıra kim", "kimin sırası", "sıra bende")) return Command.Plain.WHOSE_TURN
         if (has("nerede", "nerde", "taşlar")) {
-            val kind = t.firstNotNullOfOrNull { token ->
-                pieceStems.firstOrNull { (stem, _) ->
-                    if (stem == "at") hasStem(token, stem) || token in horseWords else token.startsWith(stem)
-                }?.second
-            }
             val mine = when {
                 has("rakib", "rakip", "senin", "onun") -> false
                 t.any { it.endsWith("ım") || it.endsWith("im") || it.endsWith("um") } -> true
                 else -> null
             }
-            return Command.WhereIs(kind, mine)
+            return Command.WhereIs(kindIn(t), mine)
         }
         if (has("tahta", "konum")) return Command.Plain.READ_BOARD
         if (has("yardım", "ne diyebilirim", "komutlar", "neler söyle")) return Command.Plain.HELP
-        if (has("tekrar", "bir daha söyle", "anlamadım", "efendim")) return Command.Plain.REPEAT_LAST
+        if (has("tekrar", "bir daha", "yeniden söyle", "anlamadım", "duymadım", "kaçırdım", "efendim")) return Command.Plain.REPEAT_LAST
         if (has("aynı")) return Command.Plain.SAME
         if (words.any { it in noWords }) return Command.Plain.NO
         if (words.any { it in yesWords }) return Command.Plain.YES
         return null
+    }
+
+    /** Çoğul ya da ekli söylenmiş taş adı: "atlarım", "kaleler" */
+    private fun kindIn(t: List<String>): Kind? = t.firstNotNullOfOrNull { token ->
+        pieceStems.firstOrNull { (stem, _) ->
+            if (stem == "at") hasStem(token, stem) || token in horseWords else token.startsWith(stem)
+        }?.second
     }
 
     private val horseWords = setOf("atlar", "atlarım", "atları", "atların", "atın")
@@ -445,22 +490,42 @@ object Turkish {
      * Hamle anlaşıldıysa hemen; söz yarımsa ("At Fatsa") kişi bitirsin diye daha geç.
      */
     fun pauseBeforeClosing(text: String, position: Position, isAnswer: Boolean): Double {
-        if ((move(text, position) as? MoveResult.Legal)?.uncertain == false) return 0.5
+        when (val found = move(text, position)) {
+            is MoveResult.Legal -> return if (found.uncertain) 0.7 else 0.5
+            is MoveResult.Ambiguous -> return 0.7
+            else -> Unit
+        }
         return when (command(text)) {
             Command.Plain.YES, Command.Plain.NO, Command.Plain.SAME, is Command.ChooseSide -> 0.5
-            // Seviye sorusuna "dört" gibi yanıtlar
-            null -> if (isAnswer && numbers(text).isNotEmpty()) 0.7 else 2.0
+            // Seviye sorusuna "dört", "at mı, piyon mu" sorusuna "piyon" gibi yanıtlar
+            null -> if (isAnswer && (numbers(text).isNotEmpty() || parse(text).piece != null)) 0.7 else 2.0
             // "En iyi" ya da "yeni oyun" sözünün devamı gelebilir.
             else -> 1.2
         }
     }
 
-    /** Ses tanımaya önceden bildirilen kalıplar. */
-    val expectedPhrases: List<String>
-        get() = (0..63).map { Phrases.square(Square(it)) } + listOf(
-            "şah", "vezir", "kale", "fil", "at", "piyon", "alır", "kısa rok", "uzun rok",
-            "yeni oyun", "seviye", "beyaz benim", "siyah benim", "en iyi üç hamle", "en iyi beş hamle", "kim önde",
-            "oyunu bitir", "ne var", "taşlarım nerede", "tahtayı oku", "son hamle", "geri al", "rastgele", "analiz",
-            "ileri", "geri", "oyuna dön", "hangi açılış", "sürem", "dakika", "hatalarım", "yardım", "evet", "hayır",
-        )
+    /**
+     * Ses tanımaya önceden bildirilen kalıplar. Başta o an oynanabilecek hamleler: "At Fatsa üç" bütün olarak
+     * beklenirse kısa "at" sözü daha az kaçar.
+     */
+    fun expectedPhrases(position: Position): List<String> {
+        val moves = position.legalMoves.map { m ->
+            val kind = position[m.from]!!.kind
+            kind to when {
+                position.isCastling(m) -> if (m.to.file == 6) "kısa rok" else "uzun rok"
+                kind == Kind.PAWN -> Phrases.square(m.to)
+                else -> "${Phrases.name(kind)} ${Phrases.square(m.to)}"
+            }
+        }
+        val (knights, others) = moves.partition { it.first == Kind.KNIGHT }
+        return (knights.map { it.second } + commandPhrases + others.map { it.second }).distinct().take(99)
+    }
+
+    private val commandPhrases = listOf(
+        "at", "piyon", "evet", "hayır", "tekrar söyle", "son hamle", "geri al", "tahtayı oku",
+        "beyaz taşlar", "siyah taşlar", "en iyi üç hamle", "en iyi beş hamle", "kim önde", "ne var",
+        "taşlarım nerede", "yeni oyun", "seviye", "beyaz benim", "siyah benim", "rastgele", "analiz",
+        "ileri", "geri", "oyuna dön", "hangi açılış", "sürem", "dakika", "hatalarım", "oyunu bitir",
+        "alır", "yardım",
+    )
 }

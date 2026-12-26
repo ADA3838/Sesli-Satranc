@@ -37,6 +37,26 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
     try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
     try session.setActive(true)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(interrupted), name: AVAudioSession.interruptionNotification,
+      object: nil)
+  }
+
+  /// Uygulama öne dönünce ya da telefon görüşmesi bitince.
+  func resume() { try? AVAudioSession.sharedInstance().setActive(true) }
+
+  /// Telefon ya da Siri araya girdi: yarım kalan söz uygulamayı bekletmesin.
+  @objc private nonisolated func interrupted(_ note: Notification) {
+    let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+    let isBeginning = type == AVAudioSession.InterruptionType.began.rawValue
+    Task { @MainActor in
+      if isBeginning {
+        self.discardListening()
+        self.stopSpeaking()
+      } else {
+        self.resume()
+      }
+    }
   }
 
   // MARK: Konuşma
@@ -47,11 +67,24 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     utterance.voice = AVSpeechSynthesisVoice(language: "tr-TR")
     // VoiceOver açıkken de uygulama kendi sesiyle konuşur.
     utterance.prefersAssistiveTechnologySettings = false
-    utteranceID = ObjectIdentifier(utterance)
+    let id = ObjectIdentifier(utterance)
+    utteranceID = id
+    // Sistem "bitti" bildirimini kaçırırsa uygulama konuşuyor sanılıp saat donmasın.
+    let watch: Task<Void, Error> = Task { [weak self] in
+      while true {
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        guard let self, self.utteranceID == id, self.speaking != nil else { return }
+        if !self.synthesizer.isSpeaking || self.synthesizer.isPaused {
+          self.stopSpeaking()
+          return
+        }
+      }
+    }
     await withCheckedContinuation { continuation in
       speaking = continuation
       synthesizer.speak(utterance)
     }
+    watch.cancel()
   }
 
   /// Söz anlaşılmadı: konuşmadan, kısa bir ses ve titreşimle.
@@ -95,10 +128,6 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     guard await Self.isAllowed() else { throw Failure.notAllowed }
     guard let recognizer, recognizer.isAvailable else { throw Failure.unavailable }
 
-    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    AudioServicesPlaySystemSound(1113)  // kısa "dinliyorum" sesi
-    try await Task.sleep(nanoseconds: 250_000_000)
-
     let request = SFSpeechAudioBufferRecognitionRequest()
     request.shouldReportPartialResults = true
     request.contextualStrings = expected
@@ -111,6 +140,10 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     Self.feed(request, from: audio.inputNode, format: format)
     audio.prepare()
     try audio.start()
+
+    // İşaret mikrofon açıldıktan sonra verilir: hemen konuşanın ilk sözü, çoğu kez "at", kaçmasın.
+    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    AudioServicesPlaySystemSound(1113)  // kısa "dinliyorum" sesi
 
     self.audio = audio
     isOpen = true
@@ -125,6 +158,12 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
       }
       endAfter(seconds: 7)
     }
+  }
+
+  /// Duyulanı kullanmadan kapatır.
+  func discardListening() {
+    heard = []
+    stopListening()
   }
 
   func stopListening() {

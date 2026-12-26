@@ -18,9 +18,11 @@ public enum Command: Equatable, Sendable {
   case squareInfo(Square)
   /// kind nil ise bütün taşlar; mine nil ise iki taraf.
   case whereIs(kind: Kind?, mine: Bool?)
+  /// "beyaz taşlar", "siyah atlar nerede"
+  case pieces(Side, Kind?)
 }
 
-public enum SideChoice: Equatable, Sendable { case white, black, random }
+public enum SideChoice: String, Codable, Sendable { case white, black, random }
 public enum ClockChoice: Equatable, Sendable { case timed(TimeControl), untimed }
 
 public enum MoveResult: Equatable, Sendable {
@@ -41,6 +43,8 @@ public struct Spoken: Equatable, Sendable {
   /// true kısa rok, false uzun rok
   public var castleShort: Bool?
   public var saysCastle = false
+  /// Karenin önünde "at" sözünün yanlış duyulmuş hali var: "ad Fatsa üç"
+  public var soundsLikeKnight = false
   public var uncertain = false
 }
 
@@ -76,6 +80,12 @@ public enum Turkish {
   static let captureWords: Set<String> = [
     "al", "alır", "alıyor", "aldı", "alsın", "alıyorum", "yer", "yiyor", "yiyorum", "yedi", "yesin",
     "kırar", "kır", "x",
+  ]
+
+  /// Ses tanımanın kısa "at" sözü yerine yazabildikleri.
+  static let knightLike: Set<String> = [
+    "a", "ad", "adı", "ah", "ak", "ap", "art", "as", "et", "had", "hat", "hatt", "kat", "ot", "sat",
+    "yat", "atla", "atlar",
   ]
 
   // MARK: Metni parçalama
@@ -173,6 +183,17 @@ public enum Turkish {
     pieceStems.first { hasStem(token, $0.0) }?.1
   }
 
+  /// "atfatsa", "atf" gibi kareye yapışmış "at" sözünün sütunu.
+  static func fileAfterKnight(_ token: String) -> Int? {
+    for start in ["at", "ad", "hat"] where token.hasPrefix(start) {
+      let rest = String(token.dropFirst(start.count))
+      if let file = cityFile(rest) ?? letterNames.firstIndex(where: { $0.contains(rest) }) {
+        return file
+      }
+    }
+    return nil
+  }
+
   // MARK: Hamle parçaları
 
   public static func parse(_ text: String) -> Spoken {
@@ -209,12 +230,19 @@ public enum Turkish {
         }
       } else if captureWords.contains(token) {
         s.capture = true
+      } else if let nextRank, s.squares.isEmpty, let file = fileAfterKnight(token) {
+        s.squares.append(Square(file: file, rank: nextRank))
+        s.soundsLikeKnight = true
+        i += 2
+        continue
       } else if let nextRank, let file = fuzzyCityFile(token) {
         s.squares.append(Square(file: file, rank: nextRank))
         s.uncertain = true
         pieceAfterSquare = nil
         i += 2
         continue
+      } else if knightLike.contains(token), s.squares.isEmpty {
+        s.soundsLikeKnight = true
       } else if let kind = ["kale", "vezir", "piyon"].first(where: { distance(token, $0) == 1 }) {
         if s.squares.isEmpty, s.piece == nil {
           s.piece = piece(kind)
@@ -260,12 +288,21 @@ public enum Turkish {
           && (m.promotion == nil || m.promotion == (s.promotion ?? .queen))
       }
     }
+    if s.piece == nil, s.soundsLikeKnight {
+      let knights = matches(.knight)
+      if !knights.isEmpty {
+        return knights.count == 1 ? .legal(knights[0], uncertain: true) : .ambiguous(knights)
+      }
+    }
     // Taş adı yoksa hamle piyonundur, "Edirne dört" gibi.
     var found = matches(s.piece ?? (from == nil ? .pawn : nil))
     var guessed = false
     if found.isEmpty, s.piece == nil, from == nil {
       found = matches(nil)
       guessed = true
+    } else if s.piece == nil, from == nil, s.fromFile == nil {
+      // Kısa "at" sözü duyulmamış olabilir: at da gidebiliyorsa sorulur.
+      found = matches(.knight) + found
     }
     switch found.count {
     case 0: return .illegal(s)
@@ -276,7 +313,10 @@ public enum Turkish {
 
   /// "Hangi at?" sorusuna verilen yanıtla seçenekleri daraltır.
   public static func narrow(_ moves: [Move], with text: String, in position: Position) -> [Move] {
-    let s = parse(text)
+    var s = parse(text)
+    if s.piece == nil, s.soundsLikeKnight || !knightLike.isDisjoint(with: tokens(text)) {
+      s.piece = .knight
+    }
     guard s.piece != nil || !s.squares.isEmpty || s.fromFile != nil || s.castleShort != nil
       || !Set(tokens(text)).isDisjoint(with: ["kısa", "uzun"])
     else { return moves }
@@ -317,6 +357,9 @@ public enum Turkish {
     let side: SideChoice? =
       has("beyaz") ? .white : has("siyah") ? .black
       : has("rastgele", "rasgele", "fark etmez", "farketmez") ? .random : nil
+    if side == .white || side == .black, has("taş", "nerede", "nerde") {
+      return .pieces(side == .white ? .white : .black, kind(in: t))
+    }
     let numbers = numbers(in: text)
     let clock = clock(t, numbers)
     if has("yeni oyun", "yeniden başla", "baştan başla", "yeni bir oyun")
@@ -365,22 +408,26 @@ public enum Turkish {
     if has("son hamle", "ne oynadı") { return .lastMove }
     if has("sıra kim", "kimin sırası", "sıra bende") { return .whoseTurn }
     if has("nerede", "nerde", "taşlar") {
-      let kind = t.lazy.compactMap { tok in
-        pieceStems.first { tok.hasPrefix($0.0) && $0.0 != "at" || hasStem(tok, $0.0)
-          || ($0.0 == "at" && ["atlar", "atlarım", "atları", "atların", "atın"].contains(tok)) }?.1
-      }.first
       let mine: Bool? =
         has("rakib", "rakip", "senin", "onun") ? false
         : t.contains { $0.hasSuffix("ım") || $0.hasSuffix("im") || $0.hasSuffix("um") } ? true : nil
-      return .whereIs(kind: kind, mine: mine)
+      return .whereIs(kind: kind(in: t), mine: mine)
     }
     if has("tahta", "konum") { return .readBoard }
-        if has("yardım", "ne diyebilirim", "komutlar", "neler söyle") { return .help }
-    if has("tekrar", "bir daha söyle", "anlamadım", "efendim") { return .repeatLast }
+    if has("yardım", "ne diyebilirim", "komutlar", "neler söyle") { return .help }
+    if has("tekrar", "bir daha", "yeniden söyle", "anlamadım", "duymadım", "kaçırdım", "efendim") { return .repeatLast }
     if has("aynı") { return .same }
     if !words.isDisjoint(with: ["hayır", "yok", "olmaz", "iptal", "vazgeç", "yanlış"]) { return .no }
     if !words.isDisjoint(with: ["evet", "olur", "tamam", "doğru", "aynen", "oyna", "eminim"]) { return .yes }
     return nil
+  }
+
+  /// Çoğul ya da ekli söylenmiş taş adı: "atlarım", "kaleler"
+  private static func kind(in t: [String]) -> Kind? {
+    t.lazy.compactMap { tok in
+      pieceStems.first { tok.hasPrefix($0.0) && $0.0 != "at" || hasStem(tok, $0.0)
+        || ($0.0 == "at" && ["atlar", "atlarım", "atları", "atların", "atın"].contains(tok)) }?.1
+    }.first
   }
 
   /// "On dakika", "10 dakika artı 5 saniye", "beş artı üç", "süresiz"

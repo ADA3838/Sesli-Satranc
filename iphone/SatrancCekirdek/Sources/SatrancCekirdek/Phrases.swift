@@ -91,15 +91,25 @@ public enum Phrases {
 }
 
 extension Turkish {
-  /// Ses tanımaya önceden bildirilen kalıplar; Apple 100'den azını öneriyor.
-  public static var expectedPhrases: [String] {
-    let squares = (0..<64).map { Phrases.square(Square(index: $0)) }
-    return squares + [
-      "şah", "vezir", "kale", "fil", "at", "piyon", "alır", "kısa rok", "uzun rok",
-      "yeni oyun", "seviye", "beyaz benim", "siyah benim", "en iyi üç hamle", "en iyi beş hamle", "kim önde", "oyunu bitir",
-      "ne var", "taşlarım nerede", "tahtayı oku", "son hamle", "geri al", "rastgele", "analiz", "ileri", "geri",
-      "oyuna dön", "hangi açılış", "sürem", "dakika", "hatalarım", "yardım",
-      "evet", "hayır",
+  /// Ses tanımaya önceden bildirilen kalıplar; Apple 100'den azını öneriyor. Başta o an
+  /// oynanabilecek hamleler: "At Fatsa üç" bütün olarak beklenirse kısa "at" sözü daha az kaçar.
+  public static func expectedPhrases(in position: Position) -> [String] {
+    let moves = position.legalMoves.map { m -> (Kind, String) in
+      if position.isCastling(m) { return (.king, m.to.file == 6 ? "kısa rok" : "uzun rok") }
+      let kind = position[m.from]!.kind
+      let square = Phrases.square(m.to)
+      return (kind, kind == .pawn ? square : "\(Phrases.name(kind)) \(square)")
+    }
+    let knights = moves.filter { $0.0 == .knight }.map(\.1)
+    let others = moves.filter { $0.0 != .knight }.map(\.1)
+    let commands = [
+      "at", "piyon", "evet", "hayır", "tekrar söyle", "son hamle", "geri al", "tahtayı oku",
+      "beyaz taşlar", "siyah taşlar", "en iyi üç hamle", "en iyi beş hamle", "kim önde", "ne var",
+      "taşlarım nerede", "yeni oyun", "seviye", "beyaz benim", "siyah benim", "rastgele", "analiz",
+      "ileri", "geri", "oyuna dön", "hangi açılış", "sürem", "dakika", "hatalarım", "oyunu bitir",
+      "alır", "yardım",
     ]
+    var seen: Set<String> = []
+    return Array((knights + commands + others).filter { seen.insert($0).inserted }.prefix(99))
   }
 }

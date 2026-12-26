@@ -9,7 +9,6 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import satranc.Turkish
 import satranc.nowSeconds
 
 sealed interface Heard {
@@ -25,17 +24,17 @@ class Listener(private val context: Context, private val tones: Tones) {
 
     /**
      * Mikrofonu açar, kişi susunca kendisi kapatır. pause: duyulan söze göre beklenecek sessizlik, saniye.
-     * done bir kez çağrılır; cancel edilirse hiç çağrılmaz.
+     * expected: beklenen sözler. done bir kez çağrılır; cancel edilirse hiç çağrılmaz.
      */
-    fun listen(pause: (String) -> Double, done: (Heard) -> Unit) {
+    fun listen(expected: List<String>, pause: (String) -> Double, done: (Heard) -> Unit) {
         cancel()
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             done(Heard.Failed("Bu telefonda konuşma tanıma yok. Google uygulamasını yükleyip yeniden dene."))
             return
         }
-        tones.playOpened()
-        // İşaret sesi mikrofona karışmasın.
-        session = Session(pause, done).also { main.postDelayed({ it.open() }, 180) }
+        val new = Session(expected, pause, done)
+        session = new
+        new.open()
     }
 
     /** Kişi beklemeden kapatmak istedi: o ana kadar duyulan kullanılır. */
@@ -48,6 +47,7 @@ class Listener(private val context: Context, private val tones: Tones) {
     }
 
     private inner class Session(
+        private val expected: List<String>,
         private val pause: (String) -> Double,
         private val done: (Heard) -> Unit,
     ) : RecognitionListener {
@@ -70,7 +70,7 @@ class Listener(private val context: Context, private val tones: Tones) {
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             if (Build.VERSION.SDK_INT >= 33) {
                 intent.putStringArrayListExtra(
-                    RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(Turkish.expectedPhrases),
+                    RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(expected),
                 )
             }
             recognizer = SpeechRecognizer.createSpeechRecognizer(context).also {
@@ -126,7 +126,11 @@ class Listener(private val context: Context, private val tones: Tones) {
         private fun texts(results: Bundle?): List<String> =
             results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().filter { it.isNotBlank() }
 
-        override fun onReadyForSpeech(params: Bundle?) = Unit
+        /** İşaret mikrofon açılınca verilir: ondan önce verilseydi ilk söz, çoğu kez "at", kaçardı. */
+        override fun onReadyForSpeech(params: Bundle?) {
+            if (isCurrent && isOpen) tones.playOpened()
+        }
+
         override fun onBeginningOfSpeech() {
             if (isCurrent && isOpen) closeAfter(7.0)
         }

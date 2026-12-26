@@ -21,9 +21,11 @@ final class TurkishTests: XCTestCase {
       ("e2 e4", "e2e4"), ("At Fatsa üç", "g1f3"), ("at f3", "g1f3"), ("atı Fatsa 3'e", "g1f3"),
       ("at Fatsa'ya", "none"), ("Piyon Denizli dört", "d2d4"), ("de dört", "d2d4"),
       ("ge üç", "g2g3"), ("Giresun birdeki at Fatsa üç", "g1f3"), ("Hatay altı", "illegal"),
-      ("fasta 3", "f2f3?"), ("Fil Bolu beş", "illegal"), ("at alır Fatsa üç", "illegal"),
-      ("Cide 4", "c2c4"), ("Çanakkale dört", "c2c4"), ("Ankara üç", "a2a3"),
-      ("Fatsa üç at", "f2f3"), ("merhaba nasılsın", "none"),
+      ("fasta 3", "ambiguous:f2f3,g1f3"), ("Fil Bolu beş", "illegal"), ("at alır Fatsa üç", "illegal"),
+      ("Cide 4", "c2c4"), ("Çanakkale dört", "c2c4"), ("Ankara dört", "a2a4"),
+      ("Fatsa üç at", "ambiguous:f2f3,g1f3"), ("Fatsa üç", "ambiguous:f2f3,g1f3"),
+      ("piyon Fatsa üç", "f2f3"), ("ad Fatsa 3", "g1f3?"), ("hat f3", "g1f3?"), ("atfatsa 3", "g1f3?"),
+      ("atf3", "g1f3?"), ("ad Edirne 4", "e2e4"), ("Hatay dört", "h2h4"), ("merhaba nasılsın", "none"),
     ] { XCTAssertEqual(uci(text), expected, text) }
   }
 
@@ -92,6 +94,10 @@ final class TurkishTests: XCTestCase {
     XCTAssertEqual(pause("en iyi"), 1.2)
     XCTAssertEqual(pause("At Fatsa"), 2)
     XCTAssertEqual(pause("dört"), 2)
+    XCTAssertEqual(pause("Fatsa üç"), 0.7)
+    XCTAssertEqual(pause("piyon", answer: true), 0.7)
+    let expected = Turkish.expectedPhrases(in: .start)
+    XCTAssertTrue(expected.contains("at Fatsa üç") && expected.count < 100)
     XCTAssertEqual(pause("dört", answer: true), 0.7)
   }
 
@@ -130,6 +136,9 @@ final class TurkishTests: XCTestCase {
       ("taşlarım nerede", .whereIs(kind: nil, mine: true)),
       ("tahtayı oku", .readBoard), ("son hamle neydi", .lastMove), ("son beş hamle", .history),
       ("geri al", .takeBack), ("hatalarımı söyle", .review), ("tekrar et", .repeatLast),
+      ("son sözü bir daha söyle", .repeatLast), ("kaçırdım", .repeatLast), ("rakip ne oynadı", .lastMove),
+      ("beyaz taşlar", .pieces(.white, nil)), ("siyah taşları oku", .pieces(.black, nil)),
+      ("siyah atlar nerede", .pieces(.black, .knight)), ("taşları oku", .whereIs(kind: nil, mine: nil)),
       ("sıra kimde", .whoseTurn), ("yardım", .help), ("terk ediyorum", .resign),
       ("evet", .yes), ("hayır", .no), ("Edirne dört", nil), ("kısa rok", nil),
     ]

@@ -25,9 +25,11 @@ class TurkishTest {
             "e2 e4" to "e2e4", "At Fatsa üç" to "g1f3", "at f3" to "g1f3", "atı Fatsa 3'e" to "g1f3",
             "at Fatsa'ya" to "none", "Piyon Denizli dört" to "d2d4", "de dört" to "d2d4",
             "ge üç" to "g2g3", "Giresun birdeki at Fatsa üç" to "g1f3", "Hatay altı" to "illegal",
-            "fasta 3" to "f2f3?", "Fil Bolu beş" to "illegal", "at alır Fatsa üç" to "illegal",
-            "Cide 4" to "c2c4", "Çanakkale dört" to "c2c4", "Ankara üç" to "a2a3",
-            "Fatsa üç at" to "f2f3", "merhaba nasılsın" to "none",
+            "fasta 3" to "ambiguous:f2f3,g1f3", "Fil Bolu beş" to "illegal", "at alır Fatsa üç" to "illegal",
+            "Cide 4" to "c2c4", "Çanakkale dört" to "c2c4", "Ankara dört" to "a2a4",
+            "Fatsa üç at" to "ambiguous:f2f3,g1f3", "Fatsa üç" to "ambiguous:f2f3,g1f3",
+            "piyon Fatsa üç" to "f2f3", "ad Fatsa 3" to "g1f3?", "hat f3" to "g1f3?", "atfatsa 3" to "g1f3?",
+            "atf3" to "g1f3?", "ad Edirne 4" to "e2e4", "Hatay dört" to "h2h4", "merhaba nasılsın" to "none",
             // Harfleri ayrı işaretle yazılmış (NFD) metin
             "Edirne do\u0308rt" to "e2e4",
         )) assertEquals(text, expected, uci(text))
@@ -99,6 +101,10 @@ class TurkishTest {
         assertEquals(1.2, pause("en iyi"), 0.0)
         assertEquals(2.0, pause("At Fatsa"), 0.0)
         assertEquals(2.0, pause("dört"), 0.0)
+        assertEquals(0.7, pause("Fatsa üç"), 0.0)
+        assertEquals(0.7, pause("piyon", answer = true), 0.0)
+        val expected = Turkish.expectedPhrases(Position.START)
+        assertTrue("at Fatsa üç" in expected && expected.size < 100)
         assertEquals(0.7, pause("dört", answer = true), 0.0)
     }
 
@@ -143,6 +149,11 @@ class TurkishTest {
             "tahtayı oku" to Command.Plain.READ_BOARD, "son hamle neydi" to Command.Plain.LAST_MOVE,
             "son beş hamle" to Command.Plain.HISTORY, "geri al" to Command.Plain.TAKE_BACK,
             "hatalarımı söyle" to Command.Plain.REVIEW, "tekrar et" to Command.Plain.REPEAT_LAST,
+            "son sözü bir daha söyle" to Command.Plain.REPEAT_LAST, "kaçırdım" to Command.Plain.REPEAT_LAST,
+            "rakip ne oynadı" to Command.Plain.LAST_MOVE, "beyaz taşlar" to Command.Pieces(Side.WHITE, null),
+            "siyah taşları oku" to Command.Pieces(Side.BLACK, null),
+            "siyah atlar nerede" to Command.Pieces(Side.BLACK, Kind.KNIGHT),
+            "taşları oku" to Command.WhereIs(null, null),
             "sıra kimde" to Command.Plain.WHOSE_TURN, "yardım" to Command.Plain.HELP,
             "terk ediyorum" to Command.Plain.RESIGN, "evet" to Command.Plain.YES, "hayır" to Command.Plain.NO,
             "Edirne dört" to null, "kısa rok" to null,

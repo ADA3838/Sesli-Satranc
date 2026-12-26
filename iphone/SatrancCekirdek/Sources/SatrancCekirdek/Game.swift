@@ -36,6 +36,11 @@ public struct Reply: Sendable, Equatable {
   public var isUnclear: Bool
   /// Yeni oyun ekranında hazır gelsin diye.
   public var level: Int
+  /// Puan, en iyi hamleler ve açılış adı: ekranda duracak ve text'ten sonra söylenecek olanlar.
+  public var shownDetails: [String]
+  public var spokenDetails: [String]
+  /// Bu yanıtla yeni bir oyun başladıysa seçimleri.
+  public var started: GameChoice?
 }
 
 /// Yeni oyunun ayarları; nil olanlar sorulur ya da önceki oyundaki gibi kalır.
@@ -106,7 +111,9 @@ public actor Game {
   private var player = Side.white
   private var level: Int
   private var clock: Clock?
-  private var openingFamily: String?
+  private var preferences = Preferences()
+  private var details: [(text: String, delivery: Delivery, isNew: Bool)] = []
+  private var openingName: String?
   private var pending: Pending?
   private var result: String?
   private var lastText = ""
@@ -125,6 +132,8 @@ public actor Game {
   public func setAnnouncer(_ announce: @escaping @Sendable (String) async -> Void) {
     self.announce = announce
   }
+
+  public func setPreferences(_ new: Preferences) { preferences = new }
 
   public func welcome() -> Reply {
     pending = .askSide(Setup())
@@ -154,12 +163,20 @@ public actor Game {
     case flag(Reply)
   }
 
-  /// Uygulama sustu, sıra oyuncuda: süre işlemeye başlar. Lichess'teki gibi ilk hamleler beklenir.
+  /// Rakibin hamlesi söylendi, sıra oyuncuda: süre işlemeye başlar. Lichess'teki gibi ilk hamleler
+  /// beklenir. Oyun sürerken sorulan "doğru mu?" gibi sorular süreyi durdurmaz.
   public func startClock(at now: Date = Date()) {
-    if !busy, result == nil, analysis == nil, pending == nil, position.turn == player,
+    if !busy, result == nil, analysis == nil, !isChoosingGame, position.turn == player,
       game.moves.count >= 2
     {
       clock?.run(from: now)
+    }
+  }
+
+  private var isChoosingGame: Bool {
+    switch pending {
+    case .askSide, .askLevel: return true
+    default: return false
     }
   }
 
@@ -203,6 +220,7 @@ public actor Game {
     guard !heard.isEmpty else { return reply(lastText, unclear: true) }
 
     if let question = pending {
+      if Turkish.command(heard[0]) == .repeatLast { return reply(lastText, question: true) }
       pending = nil
       for text in heard {
         if let answer = try await resolve(question, text) { return answer }
@@ -226,13 +244,19 @@ public actor Game {
       switch Turkish.move(text, in: position) {
       case .legal(let move, let uncertain):
         if let over { return say(over) }
-        if uncertain || i > 0 {
-          pending = .confirmMove(move)
-          return say("\(Phrases.move(move, in: position)), doğru mu?", question: true)
+        if uncertain || i > 0 || (preferences.confirmsMoves && analysis == nil) {
+          return confirm(move)
         }
         return try await play(move)
       case .ambiguous(let options):
-        if i == 0 { return ask(options) }
+        guard i == 0 else { break }
+        // "At" sözü ilk seçenekte kaçmış, bir başkasında duyulmuş olabilir: evet ya da hayır yeter.
+        for other in heard.dropFirst() where over == nil && !isOneKind(options) {
+          if case .legal(let move, _) = Turkish.move(other, in: position), options.contains(move) {
+            return confirm(move)
+          }
+        }
+        return ask(options)
       case .illegal(let spoken):
         firstIllegal = firstIllegal ?? spoken
       case .notAMove:
@@ -259,6 +283,11 @@ public actor Game {
       if answer == .no { return say("Tamam, oynamadım. Hamleni yeniden söyle.") }
     case .choose(let options):
       if answer == .no { return say("Tamam. Hamleni yeniden söyle.") }
+      if answer == .yes {
+        // "At mı, piyon mu?" sorusuna evet yanıt değildir.
+        pending = question
+        return reply(lastText, question: true)
+      }
       if answer != nil { return nil }
       let left = Turkish.narrow(options, with: text, in: position)
       if left.count == 1 { return try await play(left[0]) }
@@ -302,11 +331,27 @@ public actor Game {
     return nil
   }
 
+  private func confirm(_ move: Move) -> Reply {
+    pending = .confirmMove(move)
+    return say("\(Phrases.move(move, in: position)), doğru mu?", question: true)
+  }
+
+  private func isOneKind(_ options: [Move]) -> Bool {
+    Set(options.map { position[$0.from]!.kind }).count == 1
+  }
+
   private func ask(_ options: [Move]) -> Reply {
     if let over { return say(over) }
     pending = .choose(options)
     if options.allSatisfy(position.isCastling) {
       return say("Kısa rok mu, uzun rok mu?", question: true)
+    }
+    if !isOneKind(options) {
+      let kinds = [Kind.knight, .bishop, .rook, .queen, .king, .pawn].filter { kind in
+        options.contains { position[$0.from]!.kind == kind }
+      }
+      let names = kinds.map { "\(Phrases.name($0)) \($0 == .king || $0 == .knight ? "mı" : $0 == .pawn ? "mu" : "mi")" }
+      return say("\(Phrases.square(options[0].to)): \(names.joined(separator: ", "))?", question: true)
     }
     let names = options.map {
       "\(Phrases.square($0.from)) karesindeki \(Phrases.name(position[$0.from]!.kind))"
@@ -365,7 +410,8 @@ public actor Game {
     do {
       let text = "\(mine). \(try await engineMove())"
       if game.moves.count > 2, let clock { self.clock?.player += Double(clock.control.increment) }
-      return say(text)
+      await updateDetails()
+      return say(text, speaksDetails: true)
     } catch {
       // Hamle tahtada yarım kalmasın: sıra yeniden oyuncuya geçer.
       game.pop()
@@ -388,15 +434,30 @@ public actor Game {
       let used = Date().timeIntervalSince(started)
       self.clock?.engine = max(1, clock.engine - used) + Double(clock.control.increment)
     }
-    var text = "Rakip: \(Phrases.move(move, in: game.position))."
+    let text = "Rakip: \(Phrases.move(move, in: game.position))."
     push(move)
-    if let over = result { return "\(text) \(over)" }
-    // Açılışın adı yalnız değişince söylenir.
-    if let opening = Opening.find(in: Array(game.shownPositions)), opening.family != openingFamily {
-      openingFamily = opening.family
-      text += " Açılış: \(opening.family)."
+    return result.map { "\(text) \($0)" } ?? text
+  }
+
+  /// Seçilen bilgileri oyunun son konumu için yeniler. Bulunamayan bilgi oyunu durdurmaz.
+  private func updateDetails() async {
+    details = []
+    guard result == nil, analysis == nil, !game.moves.isEmpty else { return }
+    let wantsMoves = preferences.bestMoves != .off
+    if preferences.score != .off || wantsMoves {
+      let lines =
+        (try? await analyse(
+          milliseconds: wantsMoves ? 1000 : 500, lines: wantsMoves ? preferences.bestCount : 1).lines) ?? []
+      if let best = lines.first { details.append(("Puan: \(score(best)).", preferences.score, true)) }
+      if wantsMoves, let text = try? bestMovesText(lines) {
+        details.append((text, preferences.bestMoves, true))
+      }
     }
-    return text
+    if let opening = Opening.find(in: Array(game.shownPositions)) {
+      // Açılışın adı yazıda durur, yalnız değişince söylenir.
+      details.append(("Açılış: \(opening.name).", preferences.opening, opening.name != openingName))
+      openingName = opening.name
+    }
   }
 
   // MARK: Yeni oyun
@@ -425,14 +486,18 @@ public actor Game {
     }
     game = Board()
     result = nil
-    openingFamily = nil
+    details = []
+    openingName = nil
     var intro = "Yeni oyun, seviye \(level), \(Phrases.name(player)) sensin."
     if let control = clock?.control {
       intro += " Süre \(control.minutes) dakika"
       intro += control.increment > 0 ? ", hamle başına \(control.increment) saniye ek." : "."
     }
-    if player == .white { return say("\(intro) Hamleni söyle.") }
-    return say("\(intro) \(try await engineMove())")
+    let started = GameChoice(side: setup.side!, level: level, clock: clock?.control)
+    if player == .white { return say("\(intro) Hamleni söyle.", started: started) }
+    let first = try await engineMove()
+    await updateDetails()
+    return say("\(intro) \(first)", speaksDetails: true, started: started)
   }
 
   // MARK: Analiz
@@ -513,16 +578,7 @@ public actor Game {
     case .bestMoves(let count):
       if position.legalMoves.isEmpty { return say(over ?? "Bu konumda hamle yok.") }
       let found = try await analyse(milliseconds: 1500, lines: count).lines
-      let texts = try found.map { line in
-        guard let move = Move(uci: line.move), position.legalMoves.contains(move) else {
-          throw EngineError.badMove(line.move)
-        }
-        return "\(Phrases.move(move, in: position)), \(score(line))"
-      }
-      if texts.count == 1 { return say("En iyi hamle: \(texts[0]).") }
-      return say(
-        "En iyi \(texts.count) hamle. "
-          + texts.enumerated().map { "\($0 + 1): \($1)." }.joined(separator: " "))
+      return say(try bestMovesText(found))
     case .evaluate:
       if position.legalMoves.isEmpty { return say(over ?? "Bu konumda hamle yok.") }
       guard let line = try await analyse(milliseconds: 1000).lines.first else {
@@ -532,6 +588,8 @@ public actor Game {
     case .squareInfo(let square):
       guard let p = position[square] else { return say("\(Phrases.square(square)) boş.") }
       return say("\(Phrases.square(square)): \(Phrases.name(p.side)) \(Phrases.name(p.kind)).")
+    case .pieces(let side, let kind):
+      return say(Phrases.pieces(of: side, in: position, only: kind))
     case .whereIs(let kind, let mine):
       let sides = mine.map { [$0 ? player : player.other] } ?? [player, player.other]
       return say(
@@ -552,7 +610,7 @@ public actor Game {
       return say("Son hamleler: \(texts.joined(separator: ". ")).")
     case .takeBack:
       if analysis != nil { return try await move(to: board.index - 1) }
-      return takeBack()
+      return await takeBack()
     case .whoseTurn:
       return say(over ?? turnText())
     case .repeatLast:
@@ -570,12 +628,25 @@ public actor Game {
         "Hamle için taşı ve kareyi söyle: At Fatsa üç, Edirne dört, kısa rok. "
           + "Sütunlar: Ankara, Bolu, Ceyhan, Denizli, Edirne, Fatsa, Giresun, Hatay. "
           + "Şunları da sorabilirsin: en iyi üç hamle, en iyi beş hamle, kim önde, Bolu dörtte ne var, atlarım nerede, "
-          + "tahtayı oku, son hamle, geri al, hangi açılış, ne kadar sürem kaldı, hatalarım, analiz. "
+          + "tahtayı oku, beyaz taşlar, son hamle, tekrar söyle, geri al, hangi açılış, ne kadar sürem kaldı, hatalarım, analiz. "
           + "Yeni oyun için: yeni oyun, seviye beş, siyah benim, on dakika artı beş saniye. Oyunu bırakmak için: oyunu bitir. "
           + "Puanda artı beyazın, eksi siyahın önde olduğunu gösterir.")
     case .yes, .no, .same:
       return say("Sana bir şey sormamıştım. \(over ?? turnText())")
     }
+  }
+
+  private func bestMovesText(_ lines: [Line]) throws -> String {
+    let texts = try lines.map { line in
+      guard let move = Move(uci: line.move), position.legalMoves.contains(move) else {
+        throw EngineError.badMove(line.move)
+      }
+      return "\(Phrases.move(move, in: position)), \(score(line))"
+    }
+    if texts.isEmpty { throw EngineError.timeout }
+    if texts.count == 1 { return "En iyi hamle: \(texts[0])." }
+    return "En iyi \(texts.count) hamle. "
+      + texts.enumerated().map { "\($0 + 1): \($1)." }.joined(separator: " ")
   }
 
   /// Analizde "sen" ve "rakip" yerine renk söylenir.
@@ -592,7 +663,7 @@ public actor Game {
       + (position.isCheck ? " Şah altındasın." : "")
   }
 
-  private func takeBack() -> Reply {
+  private func takeBack() async -> Reply {
     guard game.moves.count >= (player == .white ? 1 : 2) else {
       return say("Geri alınacak hamle yok.")
     }
@@ -604,6 +675,7 @@ public actor Game {
     let last = game.moves.last.map { m in
       " Rakibin son hamlesi: \(Phrases.move(m, in: game.positions[game.index - 1]))."
     }
+    await updateDetails()
     return say("Hamleni geri aldım.\(last ?? "") Sıra sende.")
   }
 
@@ -666,15 +738,25 @@ public actor Game {
 
   // MARK: Yanıt
 
-  private func say(_ text: String, question: Bool = false) -> Reply {
+  private func say(
+    _ text: String, question: Bool = false, speaksDetails: Bool = false, started: GameChoice? = nil
+  ) -> Reply {
     lastText = text
-    return reply(text, question: question)
+    var r = reply(text, question: question)
+    if speaksDetails, result == nil {
+      r.spokenDetails = details.filter { $0.isNew && $0.delivery.isSpoken }.map(\.text)
+    }
+    r.started = started
+    return r
   }
 
   private func reply(_ text: String, question: Bool = false, unclear: Bool = false) -> Reply {
-    Reply(
+    // Bilgiler oyunun son konumunundur; analizde ya da biten oyunda eskimiş olur.
+    let shown = analysis == nil && result == nil ? details.filter(\.delivery.isShown) : []
+    return Reply(
       text: text, position: position, lastMove: board.shownMoves.last, isQuestion: question,
-      isAnalysis: analysis != nil, isUnclear: unclear, level: level)
+      isAnalysis: analysis != nil, isUnclear: unclear, level: level,
+      shownDetails: shown.map(\.text), spokenDetails: [])
   }
 }
 

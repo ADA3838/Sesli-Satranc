@@ -1,0 +1,643 @@
+// Oyunun akışı: cümleyi al, hamleyi ya da komutu uygula, söylenecek yanıtı döndür.
+package satranc
+
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.random.Random
+
+data class Reply(
+    val text: String,
+    val position: Position,
+    val lastMove: Move?,
+    /** Uygulama yanıt bekliyor. */
+    val isQuestion: Boolean,
+    val isAnalysis: Boolean,
+    /** Söz anlaşılmadı ve bir şey değişmedi: konuşulmaz, kısa bir sesle belli edilir. */
+    val isUnclear: Boolean,
+    /** Yeni oyun ekranında hazır gelsin diye. */
+    val level: Int,
+)
+
+sealed interface ClockEvent {
+    data class Warning(val text: String) : ClockEvent
+    data class Flag(val reply: Reply) : ClockEvent
+}
+
+/** Saniye; yalnız farkları anlamlıdır. */
+fun nowSeconds(): Double = System.currentTimeMillis() / 1000.0
+
+/** Yeni oyunun ayarları; null olanlar sorulur ya da önceki oyundaki gibi kalır. */
+private data class Setup(val side: SideChoice? = null, val level: Int? = null, val clock: ClockChoice? = null)
+
+/** Bir hamle dizisi ve içinde durulan yer. */
+private class Board(
+    val positions: MutableList<Position> = mutableListOf(Position.START),
+    val moves: MutableList<Move> = mutableListOf(),
+    var index: Int = 0,
+) {
+    val position: Position get() = positions[index]
+    val shownPositions: List<Position> get() = positions.subList(0, index + 1)
+    val shownMoves: List<Move> get() = moves.subList(0, index)
+
+    fun copy() = Board(positions.toMutableList(), moves.toMutableList(), index)
+
+    fun push(move: Move) {
+        if (moves.getOrNull(index) == move) {
+            index++
+            return
+        }
+        // Geride başka bir hamle: oradan yeni bir devam yolu açılır.
+        positions.subList(index + 1, positions.size).clear()
+        moves.subList(index, moves.size).clear()
+        positions += position.after(move)
+        moves += move
+        index++
+    }
+
+    fun pop() {
+        positions.removeAt(positions.lastIndex)
+        moves.removeAt(moves.lastIndex)
+        index--
+    }
+}
+
+/** Aynı anda tek iş parçacığından kullanılır; Stockfish düşünürken çağıran bekler. */
+class Game(private val engine: ChessEngine, level: Int = 1) {
+    private sealed interface Pending {
+        class ConfirmMove(val move: Move) : Pending
+        class Choose(val options: List<Move>) : Pending
+        class ConfirmNew(val setup: Setup) : Pending
+        class AskSide(val setup: Setup) : Pending
+        class AskLevel(val setup: Setup) : Pending
+        object ConfirmResign : Pending
+    }
+
+    private class Level(val skill: Int, val depth: Int, val milliseconds: Int)
+
+    /** Uzun işlerden önce söylenir. */
+    var announce: (String) -> Unit = {}
+
+    private var game = Board()
+
+    /** null değilse analiz tahtası açık; oyun olduğu gibi bekler. */
+    private var analysis: Board? = null
+    private var player = Side.WHITE
+    private var level = level.coerceIn(1, LEVELS.size)
+    private var clock: Clock? = null
+    private var openingFamily: String? = null
+    private var pending: Pending? = null
+    private var result: String? = null
+    private var lastText = ""
+
+    private val board: Board get() = analysis ?: game
+    private val position: Position get() = board.position
+
+    fun welcome(): Reply {
+        pending = Pending.AskSide(Setup())
+        return say(
+            "Sesli satranç, rakibin Stockfish. Beyaz mı, siyah mı, rastgele mi olmak istersin? " +
+                "Neler söyleyebileceğini duymak için yardım de.",
+            question = true,
+        )
+    }
+
+    /** Ses tanımanın bulduğu seçenekler, en olasısı başta. heardAt: kişinin sustuğu an. */
+    fun handle(hypotheses: List<String>, heardAt: Double = nowSeconds()): Reply {
+        clock?.pause(heardAt)
+        flagged()?.let { return it }
+        return try {
+            respond(hypotheses.filter { Turkish.tokens(it).isNotEmpty() })
+        } catch (_: EngineException) {
+            say("Stockfish yanıt vermedi. Tekrar dene ya da yeni oyun de.")
+        }
+    }
+
+    // Saat
+
+    /** Uygulama sustu, sıra oyuncuda: süre işlemeye başlar. Lichess'teki gibi ilk hamleler beklenir. */
+    fun startClock(now: Double = nowSeconds()) {
+        if (result == null && analysis == null && pending == null && position.turn == player && game.moves.size >= 2) {
+            clock?.run(now)
+        }
+    }
+
+    /** Saniyede bir iki kez çağrılır. */
+    fun tick(now: Double = nowSeconds()): ClockEvent? {
+        val clock = clock?.takeIf { it.runningSince != null } ?: return null
+        if (clock.left(now) <= 0) {
+            clock.pause(now)
+            return flagged()?.let { ClockEvent.Flag(it) }
+        }
+        return clock.warning(now)?.let { ClockEvent.Warning("${Phrases.time(it.toDouble())} kaldı.") }
+    }
+
+    /** Ekran için oyuncunun ve rakibin kalan süresi; süresiz oyunda null. */
+    fun clockTimes(now: Double = nowSeconds()): Pair<Double, Double>? = clock?.let { it.left(now) to it.engine }
+
+    private fun flagged(): Reply? {
+        val clock = clock
+        if (result != null || clock == null || clock.player > 0) return null
+        pending = null
+        // Lichess'te de mat edecek taşı olmayan rakip süreyle kazanamaz.
+        val bare = Kind.entries.all {
+            it == Kind.KING || game.position.squares(Piece(player.other, it)).isEmpty()
+        }
+        val text = if (bare) "Süren bitti, rakibin mat edecek taşı olmadığı için oyun berabere."
+        else "Süren bitti, oyunu Stockfish kazandı."
+        result = text
+        return say(text)
+    }
+
+    private fun clockText(): String {
+        val clock = clock ?: return "Bu oyun süresiz."
+        return "Senin ${Phrases.time(clock.player)}, rakibin ${Phrases.time(clock.engine)} süresi var."
+    }
+
+    // Anlama
+
+    private fun respond(heard: List<String>): Reply {
+        if (heard.isEmpty()) return reply(lastText, unclear = true)
+
+        pending?.let { question ->
+            pending = null
+            for (text in heard) resolve(question, text)?.let { return it }
+            // Yanıt anlaşılmadıysa soru unutulmaz.
+            if (heard.all { Turkish.command(it) == null && Turkish.move(it, position) == MoveResult.NotAMove }) {
+                pending = question
+                return reply(lastText, question = true)
+            }
+        }
+
+        var firstIllegal: Spoken? = null
+        for ((i, text) in heard.withIndex()) {
+            val command = Turkish.command(text)
+            if (command != null) {
+                // İlk seçenek bir hamleydiyse, sonraki seçenekteki komuta atlama.
+                if (firstIllegal != null) break
+                return run(command)
+            }
+            when (val found = Turkish.move(text, position)) {
+                is MoveResult.Legal -> {
+                    over?.let { return say(it) }
+                    if (found.uncertain || i > 0) {
+                        pending = Pending.ConfirmMove(found.move)
+                        return say("${Phrases.move(found.move, position)}, doğru mu?", question = true)
+                    }
+                    return play(found.move)
+                }
+                is MoveResult.Ambiguous -> if (i == 0) return ask(found.moves)
+                is MoveResult.Illegal -> firstIllegal = firstIllegal ?: found.spoken
+                MoveResult.NotAMove -> {}
+            }
+        }
+        val spoken = firstIllegal ?: return reply(lastText, unclear = true)
+        return say(over ?: explain(spoken))
+    }
+
+    /** Oyun bittiyse söylenecek söz; analizde hamle hep yapılabilir. */
+    private val over: String?
+        get() = result?.takeIf { analysis == null }
+            ?.let { "$it Yeni oyun için yeni oyun, bu oyunu incelemek için analiz de." }
+
+    /** null dönerse cümle yeni bir istek olarak işlenir. */
+    private fun resolve(question: Pending, text: String): Reply? {
+        val answer = Turkish.command(text)
+        val isYes = answer == Command.Plain.YES
+        val isNo = answer == Command.Plain.NO
+        return when (question) {
+            is Pending.ConfirmMove -> when {
+                isYes -> play(question.move)
+                isNo -> say("Tamam, oynamadım. Hamleni yeniden söyle.")
+                else -> null
+            }
+            is Pending.Choose -> {
+                if (isNo) return say("Tamam. Hamleni yeniden söyle.")
+                if (answer != null) return null
+                val left = Turkish.narrow(question.options, text, position)
+                when {
+                    left.size == 1 -> play(left[0])
+                    left.size > 1 && left.size < question.options.size -> ask(left)
+                    else -> null
+                }
+            }
+            is Pending.ConfirmNew -> when {
+                isYes -> prepare(question.setup)
+                isNo -> say("Tamam, oyuna devam. Sıra sende.")
+                else -> null
+            }
+            is Pending.AskSide -> {
+                val setup = question.setup
+                when {
+                    answer is Command.ChooseSide -> prepare(setup.copy(side = answer.side))
+                    answer == Command.Plain.SAME ->
+                        prepare(setup.copy(side = if (player == Side.WHITE) SideChoice.WHITE else SideChoice.BLACK))
+                    answer is Command.SetLevel -> prepare(setup.copy(level = answer.level))
+                    answer is Command.NewGame ->
+                        prepare(Setup(answer.side, answer.level ?: setup.level, answer.clock ?: setup.clock))
+                    else -> null
+                }
+            }
+            is Pending.AskLevel -> {
+                val setup = question.setup
+                val n = Turkish.numbers(text).firstOrNull()
+                when {
+                    answer == Command.Plain.SAME -> prepare(setup.copy(level = level))
+                    answer is Command.NewGame ->
+                        prepare(Setup(answer.side ?: setup.side, answer.level, answer.clock ?: setup.clock))
+                    n == null || Turkish.parse(text).squares.isNotEmpty() -> null
+                    n in 1..LEVELS.size -> prepare(setup.copy(level = n))
+                    else -> {
+                        pending = question
+                        say("Seviye birden sekize kadar olabilir. Kaçıncı seviye?", question = true)
+                    }
+                }
+            }
+            Pending.ConfirmResign -> when {
+                // "Bitir" diye yineleyen kişi de evet demiştir.
+                isYes || answer == Command.Plain.RESIGN -> {
+                    result = "Oyunu bıraktın."
+                    say(
+                        "Oyun bitti. Hatalarını dinlemek için hatalarım, incelemek için analiz, " +
+                            "yeniden oynamak için yeni oyun de.",
+                    )
+                }
+                isNo -> say("Tamam, oyuna devam. Sıra sende.")
+                else -> null
+            }
+        }
+    }
+
+    private fun ask(options: List<Move>): Reply {
+        over?.let { return say(it) }
+        pending = Pending.Choose(options)
+        if (options.all(position::isCastling)) return say("Kısa rok mu, uzun rok mu?", question = true)
+        val names = options.map { "${Phrases.square(it.from)} karesindeki ${Phrases.name(position[it.from]!!.kind)}" }
+        return say("Hangisi? ${names.joinToString(", ya da ")}.", question = true)
+    }
+
+    private fun explain(s: Spoken): String {
+        if (s.saysCastle) return "Şu an o rok yapılamaz."
+        val to = s.squares.lastOrNull() ?: return "O hamle yapılamaz."
+        val piece = s.piece
+        val what = (if (piece == null) "" else Phrases.capitalized(Phrases.name(piece)) + " ") + Phrases.square(to)
+        val target = position[to]
+        val mover = position.turn
+        val why = when {
+            target?.side == mover -> "Orada kendi ${Phrases.name(target.kind)} taşın var."
+            s.capture && target == null -> "Orada alınacak taş yok."
+            position.isCheck -> "Şahın tehdit altında, önce onu kurtarmalısın."
+            piece != null && position.squares(Piece(mover, piece)).isEmpty() ->
+                "Tahtada ${Phrases.name(piece)} taşın yok."
+            else -> "Bu taş oraya gidemez."
+        }
+        return "$what oynanamaz. $why"
+    }
+
+    // Oynama
+
+    private fun push(move: Move) {
+        game.push(move)
+        result = outcome(game.position, game.shownPositions)
+    }
+
+    private fun outcome(p: Position, positions: List<Position>): String? {
+        if (p.legalMoves.isEmpty()) {
+            if (!p.isCheck) return "Pat, oyun berabere."
+            return if (p.turn == player) "Mat oldun, oyunu Stockfish kazandı." else "Mat ettin, tebrikler!"
+        }
+        if (p.isInsufficientMaterial) return "Mat edecek taş kalmadı, oyun berabere."
+        if (p.halfmoves >= 100) return "Elli hamle kuralıyla oyun berabere."
+        val key = p.repetitionKey
+        if (positions.count { it.repetitionKey == key } >= 3) return "Aynı konum üç kez oluştu, oyun berabere."
+        return null
+    }
+
+    private fun play(move: Move): Reply {
+        analysis?.let {
+            it.push(move)
+            return showAnalysis()
+        }
+        val mine = Phrases.move(move, position)
+        push(move)
+        result?.let { return say("$mine. $it") }
+        try {
+            val text = "$mine. ${engineMove()}"
+            clock?.let { if (game.moves.size > 2) it.player += it.control.increment }
+            return say(text)
+        } catch (e: EngineException) {
+            // Hamle tahtada yarım kalmasın: sıra yeniden oyuncuya geçer.
+            game.pop()
+            throw e
+        }
+    }
+
+    private fun engineMove(): String {
+        val l = LEVELS[level - 1]
+        // Stockfish kendi süresini de bitirmesin.
+        val limit = clock?.let { maxOf(20, (it.engine * 1000 / 20).toInt()) } ?: Int.MAX_VALUE
+        val started = nowSeconds()
+        val found = engine.search(game.moves.map { it.uci }, l.skill, l.depth, minOf(l.milliseconds, limit), 1)
+        val move = checked(found.bestMove, game.position)
+        clock?.let {
+            if (game.moves.size >= 2) it.engine = maxOf(1.0, it.engine - (nowSeconds() - started)) + it.control.increment
+        }
+        var text = "Rakip: ${Phrases.move(move, game.position)}."
+        push(move)
+        result?.let { return "$text $it" }
+        // Açılışın adı yalnız değişince söylenir.
+        val opening = Opening.find(game.shownPositions)
+        if (opening != null && opening.family != openingFamily) {
+            openingFamily = opening.family
+            text += " Açılış: ${opening.family}."
+        }
+        return text
+    }
+
+    private fun checked(uci: String, p: Position): Move =
+        Move.of(uci)?.takeIf { it in p.legalMoves } ?: throw EngineException("Beklenmeyen hamle: $uci")
+
+    // Yeni oyun
+
+    /** Eksik ayarları sorar, hepsi tamamsa oyunu başlatır. */
+    private fun prepare(setup: Setup): Reply {
+        analysis = null
+        if (setup.side == null) {
+            pending = Pending.AskSide(setup)
+            return say("Beyaz mı, siyah mı, rastgele mi?", question = true)
+        }
+        if (setup.level == null) {
+            pending = Pending.AskLevel(setup)
+            return say("Kaçıncı seviye? Bir en kolay, sekiz en zor.", question = true)
+        }
+        player = when (setup.side) {
+            SideChoice.WHITE -> Side.WHITE
+            SideChoice.BLACK -> Side.BLACK
+            SideChoice.RANDOM -> if (Random.nextBoolean()) Side.WHITE else Side.BLACK
+        }
+        level = setup.level
+        clock = when (val choice = setup.clock) {
+            is ClockChoice.Timed -> Clock(choice.control)
+            ClockChoice.Untimed -> null
+            null -> clock?.let { Clock(it.control) }
+        }
+        game = Board()
+        result = null
+        openingFamily = null
+        var intro = "Yeni oyun, seviye $level, ${Phrases.name(player)} sensin."
+        clock?.control?.let {
+            intro += " Süre ${it.minutes} dakika"
+            intro += if (it.increment > 0) ", hamle başına ${it.increment} saniye ek." else "."
+        }
+        return say(if (player == Side.WHITE) "$intro Hamleni söyle." else "$intro ${engineMove()}")
+    }
+
+    // Analiz
+
+    /** "3. hamle, siyah: At Fatsa altı. +0,2." */
+    private fun showAnalysis(intro: String? = null): Reply {
+        val board = analysis ?: return say("Analiz kapalı.")
+        val parts = mutableListOf<String>()
+        if (intro != null) parts += intro
+        if (board.index == 0) {
+            parts += "Başlangıç konumu."
+        } else {
+            val before = board.positions[board.index - 1]
+            parts += "${before.fullmove}. hamle, ${Phrases.name(before.turn)}: " +
+                "${Phrases.move(board.moves[board.index - 1], before)}."
+        }
+        if (board.position.legalMoves.isEmpty()) {
+            if (!board.position.isCheck) parts += "Pat."
+        } else {
+            analyse(400).lines.firstOrNull()?.let { parts += Phrases.capitalized(score(it)) + "." }
+        }
+        return say(parts.joinToString(" "))
+    }
+
+    private fun moveTo(index: Int): Reply {
+        val board = analysis ?: return say("İleri geri gitmek için önce analiz de.")
+        if (index < 0 && board.index == 0) return say("Zaten baştasın.")
+        if (index > board.moves.size && board.index == board.moves.size) return say("Zaten sondasın.")
+        board.index = index.coerceIn(0, board.moves.size)
+        return showAnalysis()
+    }
+
+    // Komutlar
+
+    private fun run(command: Command): Reply = when (command) {
+        is Command.NewGame -> {
+            val setup = Setup(command.side, command.level, command.clock)
+            if (game.moves.isNotEmpty() && result == null) {
+                pending = Pending.ConfirmNew(setup)
+                say("Bu oyun bitecek. Yeni oyuna başlayayım mı?", question = true)
+            } else {
+                prepare(setup)
+            }
+        }
+        is Command.ChooseSide -> run(Command.NewGame(side = command.side))
+        is Command.Step -> moveTo(board.index + command.count)
+        is Command.GoToMove -> moveTo(command.number * 2 - 1)
+        is Command.SetLevel -> {
+            level = command.level
+            say("Seviye $level.")
+        }
+        is Command.BestMoves -> bestMoves(command.count)
+        is Command.SquareInfo -> {
+            val name = Phrases.square(command.square)
+            val p = position[command.square]
+            say(if (p == null) "$name boş." else "$name: ${Phrases.name(p.side)} ${Phrases.name(p.kind)}.")
+        }
+        is Command.WhereIs -> {
+            val sides = when (command.mine) {
+                true -> listOf(player)
+                false -> listOf(player.other)
+                null -> listOf(player, player.other)
+            }
+            say(sides.joinToString(" ") { Phrases.pieces(it, position, command.kind) })
+        }
+        is Command.Plain -> run(command)
+    }
+
+    private fun run(command: Command.Plain): Reply = when (command) {
+        Command.Plain.ANALYSIS -> if (analysis != null) {
+            showAnalysis()
+        } else {
+            analysis = game.copy()
+            showAnalysis(
+                "Analiz. Geri, ileri, başa dön ya da on ikinci hamleye git de; " +
+                    "iki taraf için de hamle söyleyebilirsin. Çıkmak için oyuna dön de.",
+            )
+        }
+        Command.Plain.LEAVE_ANALYSIS -> if (analysis == null) {
+            say(over ?: turnText())
+        } else {
+            analysis = null
+            say("Oyuna döndün. ${over ?: turnText()}")
+        }
+        Command.Plain.GO_TO_START -> moveTo(if (analysis?.index == 0) -1 else 0)
+        Command.Plain.GO_TO_END -> moveTo(board.moves.size)
+        Command.Plain.OPENING -> say(
+            Opening.find(board.shownPositions)?.let { "Açılış: ${it.name}." }
+                ?: "Bu konum için bilinen bir açılış adı yok.",
+        )
+        Command.Plain.CLOCK -> say(clockText())
+        Command.Plain.EVALUATE -> if (position.legalMoves.isEmpty()) {
+            say(over ?: "Bu konumda hamle yok.")
+        } else {
+            val line = analyse(1000).lines.firstOrNull() ?: throw EngineException("Puan gelmedi")
+            say(Phrases.capitalized(score(line)) + ".")
+        }
+        Command.Plain.READ_BOARD -> say(
+            Phrases.pieces(Side.WHITE, position) + " " + Phrases.pieces(Side.BLACK, position) + " " + turnText(),
+        )
+        Command.Plain.LAST_MOVE -> {
+            val last = board.shownMoves.lastOrNull()
+            if (last == null) {
+                say("Henüz hamle yapılmadı.")
+            } else {
+                val before = board.positions[board.index - 1]
+                say("${Phrases.capitalized(who(before.turn))}: ${Phrases.move(last, before)}.")
+            }
+        }
+        Command.Plain.HISTORY -> if (board.index == 0) {
+            say("Henüz hamle yapılmadı.")
+        } else {
+            val texts = board.shownMoves.indices.toList().takeLast(5).map { i ->
+                "${who(board.positions[i].turn)} ${Phrases.move(board.moves[i], board.positions[i])}"
+            }
+            say("Son hamleler: ${texts.joinToString(". ")}.")
+        }
+        Command.Plain.TAKE_BACK -> if (analysis != null) moveTo(board.index - 1) else takeBack()
+        Command.Plain.WHOSE_TURN -> say(over ?: turnText())
+        Command.Plain.REPEAT_LAST -> reply(lastText)
+        Command.Plain.RESIGN -> {
+            val over = over
+            when {
+                analysis != null -> run(Command.Plain.LEAVE_ANALYSIS)
+                over != null -> say(over)
+                game.moves.isEmpty() -> say("Oyun henüz başlamadı.")
+                else -> {
+                    pending = Pending.ConfirmResign
+                    say("Oyunu bitireyim mi?", question = true)
+                }
+            }
+        }
+        Command.Plain.REVIEW -> review()
+        Command.Plain.HELP -> say(HELP)
+        Command.Plain.YES, Command.Plain.NO, Command.Plain.SAME ->
+            say("Sana bir şey sormamıştım. ${over ?: turnText()}")
+    }
+
+    private fun bestMoves(count: Int): Reply {
+        if (position.legalMoves.isEmpty()) return say(over ?: "Bu konumda hamle yok.")
+        val texts = analyse(1500, lines = count).lines.map {
+            "${Phrases.move(checked(it.move, position), position)}, ${score(it)}"
+        }
+        if (texts.isEmpty()) throw EngineException("Puan gelmedi")
+        if (texts.size == 1) return say("En iyi hamle: ${texts[0]}.")
+        return say(
+            "En iyi ${texts.size} hamle. " + texts.withIndex().joinToString(" ") { (i, text) -> "${i + 1}: $text." },
+        )
+    }
+
+    /** Analizde "sen" ve "rakip" yerine renk söylenir. */
+    private fun who(side: Side): String =
+        if (analysis != null) Phrases.name(side) else if (side == player) "sen" else "rakip"
+
+    private fun turnText(): String =
+        if (analysis != null) {
+            "Sıra ${if (position.turn == Side.WHITE) "beyazda" else "siyahta"}." +
+                if (position.isCheck) " Şah tehdit altında." else ""
+        } else {
+            "Sıra ${if (position.turn == player) "sende" else "rakipte"}." +
+                if (position.isCheck) " Şah altındasın." else ""
+        }
+
+    private fun takeBack(): Reply {
+        if (game.moves.size < (if (player == Side.WHITE) 1 else 2)) return say("Geri alınacak hamle yok.")
+        // Süresi biten oyun hamle geri alınarak sürdürülemez.
+        clock?.let { if (it.player <= 0) return say(over ?: turnText()) }
+        // Sıra yeniden oyuncuya gelene kadar: bir ya da iki yarım hamle.
+        do game.pop() while (game.position.turn != player)
+        result = null
+        val last = game.moves.lastOrNull()?.let {
+            " Rakibin son hamlesi: ${Phrases.move(it, game.positions[game.index - 1])}."
+        }
+        return say("Hamleni geri aldım.${last ?: ""} Sıra sende.")
+    }
+
+    private fun analyse(milliseconds: Int, moves: List<Move> = board.shownMoves, lines: Int = 1): EngineResult =
+        engine.search(moves.map { it.uci }, 20, null, milliseconds, lines)
+
+    /** Lichess'teki gibi hep beyazın gözünden: "+1,2" beyaz, "−1,2" siyah önde. */
+    private fun score(line: Line): String {
+        val sign = if (position.turn == Side.WHITE) 1 else -1
+        val mate = line.mate ?: return Phrases.score((line.centipawns ?: 0) * sign)
+        return "${Phrases.name(if (mate * sign > 0) Side.WHITE else Side.BLACK)} ${abs(mate)} hamlede mat ediyor"
+    }
+
+    // Oyun sonu yorumu
+
+    private class Mistake(val index: Int, val drop: Double, val best: Move)
+
+    private fun review(): Reply {
+        val moves = game.moves.toList()
+        val positions = game.positions.toList()
+        val mine = moves.indices.filter { positions[it].turn == player }
+        if (mine.isEmpty()) return say("Henüz hamle yapmadın.")
+        announce("Oyunu inceliyorum, biraz bekle.")
+        val mistakes = mutableListOf<Mistake>()
+        for (i in mine) {
+            val before = analyse(200, moves.subList(0, i))
+            val best = Move.of(before.bestMove) ?: continue
+            if (best == moves[i]) continue
+            val next = positions[i + 1]
+            val after = when {
+                next.legalMoves.isNotEmpty() -> 100 - winChance(analyse(200, moves.subList(0, i + 1)))
+                next.isCheck -> 100.0
+                else -> 50.0
+            }
+            val drop = winChance(before) - after
+            if (drop >= 5) mistakes += Mistake(i, drop, best)
+        }
+        if (mistakes.isEmpty()) return say("Belirgin bir hatanı bulmadım.")
+        val texts = mistakes.sortedByDescending { it.drop }.take(3).sortedBy { it.index }.map { m ->
+            val p = positions[m.index]
+            val how = if (m.drop >= 15) "ciddi bir hataydı" else if (m.drop >= 10) "hataydı" else "zayıf bir hamleydi"
+            "${p.fullmove}. hamlede ${Phrases.move(moves[m.index], p)} $how. Daha iyisi: ${Phrases.move(m.best, p)}."
+        }
+        val intro = "${mistakes.size} hatalı hamle buldum" +
+            if (mistakes.size > 3) ", en önemli üçü şunlar." else "."
+        return say("$intro ${texts.joinToString(" ")}")
+    }
+
+    // Yanıt
+
+    private fun say(text: String, question: Boolean = false): Reply {
+        lastText = text
+        return reply(text, question)
+    }
+
+    private fun reply(text: String, question: Boolean = false, unclear: Boolean = false) =
+        Reply(text, position, board.shownMoves.lastOrNull(), question, analysis != null, unclear, level)
+
+    private companion object {
+        /** Lichess'teki gibi 1'den 8'e; ilk seviyeler hem zayıf hem sığ düşünür. */
+        val LEVELS = listOf(
+            Level(0, 1, 50), Level(1, 2, 100), Level(3, 4, 150), Level(6, 6, 200),
+            Level(9, 8, 300), Level(12, 10, 500), Level(16, 14, 800), Level(20, 22, 1500),
+        )
+
+        const val HELP = "Hamle için taşı ve kareyi söyle: At Fatsa üç, Edirne dört, kısa rok. " +
+            "Sütunlar: Ankara, Bolu, Ceyhan, Denizli, Edirne, Fatsa, Giresun, Hatay. " +
+            "Şunları da sorabilirsin: en iyi üç hamle, en iyi beş hamle, kim önde, Bolu dörtte ne var, " +
+            "atlarım nerede, tahtayı oku, son hamle, geri al, hangi açılış, ne kadar sürem kaldı, hatalarım, analiz. " +
+            "Yeni oyun için: yeni oyun, seviye beş, siyah benim, on dakika artı beş saniye. " +
+            "Oyunu bırakmak için: oyunu bitir. Puanda artı beyazın, eksi siyahın önde olduğunu gösterir."
+
+        /** Sırası gelenin kazanma olasılığı, 0...100. Lichess'in formülü. */
+        fun winChance(r: EngineResult): Double {
+            r.mate?.let { return if (it > 0) 100.0 else 0.0 }
+            return 100 / (1 + exp(-0.00368208 * (r.centipawns ?: 0)))
+        }
+    }
+}

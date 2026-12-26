@@ -1,0 +1,422 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0E4A8079566F2A0ADA8D636E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4C2321BC0DBDD4994C30A24D /* Foundation.framework */; };
+		1A5D298AA88556346999A3F0 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D20F3CE14019EE3A1EA139 /* AppModel.swift */; };
+		6204C0F2A0908061C9DA89F4 /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6518CE935B476A793DC0896 /* Voice.swift */; };
+		96AC0DD970DB832D6FE7D7C8 /* StockfishEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9106D28B97EBB611FC5B9447 /* StockfishEngine.swift */; };
+		E0DB5C548A152D7BC719D5E1 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE93586ACF24EECB300373B5 /* ContentView.swift */; };
+		ED94A3757651D6071FFB4F5E /* ChessKitEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 361694759D001FA59639C972 /* ChessKitEngine */; };
+		FAE148CFEB77E6AA39232770 /* SatrancCekirdek in Frameworks */ = {isa = PBXBuildFile; productRef = FA54841D0840261EE16ED0C6 /* SatrancCekirdek */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		191F6B4149EB580BBFA49B54 /* SesliSatranc.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SesliSatranc.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		25011EBE51E7B4F5E70E5829 /* BENIOKU.md */ = {isa = PBXFileReference; includeInIndex = 1; path = BENIOKU.md; sourceTree = "<group>"; };
+		4C2321BC0DBDD4994C30A24D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		87D20F3CE14019EE3A1EA139 /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		9106D28B97EBB611FC5B9447 /* StockfishEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StockfishEngine.swift; sourceTree = "<group>"; };
+		975F9CED76A4ABC03A388249 /* aglari-kopyala.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = "aglari-kopyala.sh"; sourceTree = "<group>"; };
+		CE93586ACF24EECB300373B5 /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		F6518CE935B476A793DC0896 /* Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CDD6126E0132FC8CBBEA92F4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0E4A8079566F2A0ADA8D636E /* Foundation.framework in Frameworks */,
+				FAE148CFEB77E6AA39232770 /* SatrancCekirdek in Frameworks */,
+				ED94A3757651D6071FFB4F5E /* ChessKitEngine in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3B11F6A7ED27CA176D249AB1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				191F6B4149EB580BBFA49B54 /* SesliSatranc.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		481A9C08AD9CAD369C3A5CD2 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				96E6F9D71860C1ABF82BD204 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		82F42491A2F026A06B50D423 = {
+			isa = PBXGroup;
+			children = (
+				3B11F6A7ED27CA176D249AB1 /* Products */,
+				481A9C08AD9CAD369C3A5CD2 /* Frameworks */,
+				A79F25E4BF020DC523478DA4 /* SesliSatranc */,
+				975F9CED76A4ABC03A388249 /* aglari-kopyala.sh */,
+				25011EBE51E7B4F5E70E5829 /* BENIOKU.md */,
+			);
+			sourceTree = "<group>";
+		};
+		96E6F9D71860C1ABF82BD204 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				4C2321BC0DBDD4994C30A24D /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		A79F25E4BF020DC523478DA4 /* SesliSatranc */ = {
+			isa = PBXGroup;
+			children = (
+				87D20F3CE14019EE3A1EA139 /* AppModel.swift */,
+				CE93586ACF24EECB300373B5 /* ContentView.swift */,
+				9106D28B97EBB611FC5B9447 /* StockfishEngine.swift */,
+				F6518CE935B476A793DC0896 /* Voice.swift */,
+			);
+			name = SesliSatranc;
+			path = SesliSatranc;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		719CBA09FCDFE3077725E20E /* SesliSatranc */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 776C7DAD0EF7EBCE8C4F8C67 /* Build configuration list for PBXNativeTarget "SesliSatranc" */;
+			buildPhases = (
+				ABAABA7F935561D43F55624C /* Sources */,
+				CDD6126E0132FC8CBBEA92F4 /* Frameworks */,
+				4E11620CA56BFE07F98F176B /* Resources */,
+				24C566B5AD743A80F6AFB936 /* Stockfish veri dosyaları */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SesliSatranc;
+			packageProductDependencies = (
+				FA54841D0840261EE16ED0C6 /* SatrancCekirdek */,
+				361694759D001FA59639C972 /* ChessKitEngine */,
+			);
+			productName = SesliSatranc;
+			productReference = 191F6B4149EB580BBFA49B54 /* SesliSatranc.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0267FA406B25DF4188A7F8AA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 690E8DCCCF6C8787041BA7FD /* Build configuration list for PBXProject "SesliSatranc" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = tr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				tr,
+				Base,
+			);
+			mainGroup = 82F42491A2F026A06B50D423;
+			minimizedProjectReferenceProxies = 0;
+			packageReferences = (
+				7C0DB5498788913CA6CC69A7 /* XCLocalSwiftPackageReference "SatrancCekirdek" */,
+				E00FBE87972E3E89C8A7C15A /* XCRemoteSwiftPackageReference "chesskit-engine" */,
+			);
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 3B11F6A7ED27CA176D249AB1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				719CBA09FCDFE3077725E20E /* SesliSatranc */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4E11620CA56BFE07F98F176B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		24C566B5AD743A80F6AFB936 /* Stockfish veri dosyaları */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Stockfish veri dosyaları";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/aglari-kopyala.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		ABAABA7F935561D43F55624C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A5D298AA88556346999A3F0 /* AppModel.swift in Sources */,
+				E0DB5C548A152D7BC719D5E1 /* ContentView.swift in Sources */,
+				96AC0DD970DB832D6FE7D7C8 /* StockfishEngine.swift in Sources */,
+				6204C0F2A0908061C9DA89F4 /* Voice.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		069BFD5BA4D7FC633312ACB8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		2BC0F6ECF11C71E8F75AC002 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Sesli Satranç";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hamlelerini ve sorularını sesle söyleyebilmen için.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Söylediğin hamleyi anlayabilmek için.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = tr.deneme.SesliSatranc;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		443E5B99F9878FDA0C5D1D7D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		882CCF042EFB36B51E63876C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Sesli Satranç";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hamlelerini ve sorularını sesle söyleyebilmen için.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Söylediğin hamleyi anlayabilmek için.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = tr.deneme.SesliSatranc;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		690E8DCCCF6C8787041BA7FD /* Build configuration list for PBXProject "SesliSatranc" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				443E5B99F9878FDA0C5D1D7D /* Debug */,
+				069BFD5BA4D7FC633312ACB8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		776C7DAD0EF7EBCE8C4F8C67 /* Build configuration list for PBXNativeTarget "SesliSatranc" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				882CCF042EFB36B51E63876C /* Release */,
+				2BC0F6ECF11C71E8F75AC002 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		7C0DB5498788913CA6CC69A7 /* XCLocalSwiftPackageReference "SatrancCekirdek" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = SatrancCekirdek;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E00FBE87972E3E89C8A7C15A /* XCRemoteSwiftPackageReference "chesskit-engine" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/chesskit-studio/chesskit-engine";
+			requirement = {
+				kind = exactVersion;
+				version = 0.7.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		361694759D001FA59639C972 /* ChessKitEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E00FBE87972E3E89C8A7C15A /* XCRemoteSwiftPackageReference "chesskit-engine" */;
+			productName = ChessKitEngine;
+		};
+		FA54841D0840261EE16ED0C6 /* SatrancCekirdek */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SatrancCekirdek;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 0267FA406B25DF4188A7F8AA /* Project object */;
+}

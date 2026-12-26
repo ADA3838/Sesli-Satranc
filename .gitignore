@@ -1,0 +1,12 @@
+.DS_Store
+xcuserdata/
+.build/
+DerivedData/
+node_modules/
+local.properties
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+.env*

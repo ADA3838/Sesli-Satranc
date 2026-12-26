@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piyon ve ses dalgaları -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M47,32a10,10 0 1,0 0.01,0zM39,53h16v4h-3l3,14h4v6H35v-6h4l3,-14h-3z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="4"
+        android:pathData="M63,35a10,10 0 0,1 0,14M69,29a18,18 0 0,1 0,26" />
+</vector>

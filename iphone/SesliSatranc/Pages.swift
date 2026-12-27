@@ -4,7 +4,7 @@ import SwiftUI
 
 enum Links {
   /// App Store Connect'in verdiği sayı, örneğin "1234567890"; boşsa puan verme düğmesi görünmez.
-  static let appID = ""
+  static let appID = "6852560399"
 
   static var store: URL? { appID.isEmpty ? nil : URL(string: "https://apps.apple.com/app/id\(appID)") }
   static var review: URL? { store.flatMap { URL(string: $0.absoluteString + "?action=write-review") } }

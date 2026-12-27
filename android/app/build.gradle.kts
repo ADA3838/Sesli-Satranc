@@ -13,7 +13,7 @@ android {
         applicationId = "com.adayazilim.seslisatranc"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         versionName = "1.0"
         ndk { abiFilters += "arm64-v8a" }
     }

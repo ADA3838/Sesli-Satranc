@@ -33,6 +33,11 @@ class Settings(context: Context) {
     var wasSubscribed: Boolean
         get() = file.getBoolean("subscribed", false)
         set(value) = file.edit().putBoolean("subscribed", value).apply()
+
+    /** Girilen geçerli giriş kodunun özeti; bkz. [CodeStore]. */
+    var codeHash: String?
+        get() = file.getString("codeHash", null)
+        set(value) = file.edit().putString("codeHash", value).apply()
 }
 
 enum class SpeechSpeed(val title: String, val rate: Float) {

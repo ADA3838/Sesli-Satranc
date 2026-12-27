@@ -168,6 +168,56 @@ class PageTest {
         assertTrue("Aboneliğin açık, her şeyi kullanabilirsin." in screen.texts())
     }
 
+    /** Google Play inceleyicisi satın almadan girer; yanlış kod açmaz, kod kaldırılınca abonelik yine gerekir. */
+    @Test
+    fun codeOpensEverythingWithoutPurchase() {
+        store.state = Store.State.NONE
+        fun make() = CodeStore(store, app.settings, CodeStore.digest("DENEME2345DENEME2345"))
+        App.createStore = { make() }
+        val screen = open<SubscriptionActivity>().get()
+        voiceReady()
+        fun enter(code: String) {
+            screen.press("Giriş kodu gir")
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog
+            val field = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+            assertEquals("TalkBack kutunun adını okur", "Giriş kodu", field.hint)
+            field.setText(code)
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        for (wrong in listOf("", "DENEME2345", CodeStore.digest("DENEME2345DENEME2345"))) {
+            enter(wrong)
+            assertEquals(Store.State.NONE, app.store.state)
+            assertTrue("Bu kod geçerli değil. Denetleyip yeniden dene." in screen.texts())
+        }
+        enter(" deneme-2345-DENEME-2345 ")
+        assertEquals(Store.State.ACTIVE, app.store.state)
+        assertTrue("Kod kabul edildi. Artık oynayabilirsin." in screen.texts())
+        assertTrue(spoken().last(), "Kod kabul edildi." in spoken().last())
+        assertFalse("Giriş kodu gir" in screen.texts() || "İlk ay ücretsiz dene" in screen.texts())
+        assertEquals("satın alma sayılmaz", false, app.settings.wasSubscribed)
+        assertEquals(0, store.bought)
+        // Uygulama kapanıp açılınca ve mağazaya ulaşılamayınca da açık kalır; kod değişirse kapanır.
+        store.state = Store.State.UNKNOWN
+        assertEquals(Store.State.ACTIVE, make().state)
+        assertEquals(Store.State.UNKNOWN, CodeStore(store, app.settings, CodeStore.digest("BASKA")).state)
+        store.state = Store.State.NONE
+        screen.press("Giriş kodunu kaldır")
+        assertEquals(Store.State.NONE, app.store.state)
+        assertTrue("İlk ay ücretsiz dene" in screen.texts() && "Giriş kodu gir" in screen.texts())
+    }
+
+    /** Kodun kendisi depoda ve pakette durmaz, yalnız özeti durur; bilinen kolay sözler açmaz. */
+    @Test
+    fun shippedCodeIsNotGuessable() {
+        store.state = Store.State.NONE
+        val shipped = CodeStore(store, app.settings)
+        for (guess in listOf("", "google", "test", "inceleme", "12345678901234567890")) assertFalse(shipped.openWithCode(guess))
+        assertEquals(Store.State.NONE, shipped.state)
+        // INCELEME_KODU verilirse gerçek kod da denenir; kod depoya yazılmaz.
+        System.getenv("INCELEME_KODU")?.let { assertTrue("kod özetle uyuşmuyor", shipped.openWithCode(it)) }
+    }
+
     @Test
     fun periodsAreReadable() {
         assertEquals("1 ay", Offer.length("P1M"))

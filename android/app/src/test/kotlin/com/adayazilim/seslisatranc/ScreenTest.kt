@@ -402,6 +402,27 @@ class ScreenTest {
         assertNull(button())
     }
 
+    /** İnceleyici kodu girip oyun ekranına dönünce satın almadan oynar. */
+    @Test
+    fun codeOpensTheGame() {
+        controller.pause().stop().destroy()
+        store.state = Store.State.NONE
+        val coded = CodeStore(store, app.settings, CodeStore.digest("DENEME"))
+        MainActivity.createModel = { AppModel(it, app.settings, coded, app.archive, stockfish!!.split(" ")) }
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance()).onInitListener.onInit(TextToSpeech.SUCCESS)
+        settle()
+        assertTrue(type("beyaz").startsWith("Yeni oyun için abonelik gerekiyor."))
+        controller.pause().stop()
+        assertTrue(coded.openWithCode("deneme"))
+        controller.start().resume()
+        settle()
+        assertTrue(screen.model.answer, screen.model.answer.startsWith("Sesli satranç, rakibin Stockfish. Beyaz mı"))
+        type("beyaz")
+        type("bir")
+        assertTrue(screen.model.answer, "Rakip:" in type("Edirne dört"))
+    }
+
     /** Mağaza hiç yanıt vermezse uygulama takılıp kalmaz. */
     @Test
     fun silentStoreDoesNotBlock() {

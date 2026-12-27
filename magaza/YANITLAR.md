@@ -49,7 +49,7 @@ Bütün sorularda "Hayır" ya da "Yok".
 
 ## 7. Google Play: uygulama oluştuktan sonra (App content)
 
-- Reklam: yok. Uygulama erişimi: bir bölümü abonelik ister, hesap istemez.
+- Reklam: yok. Uygulama erişimi: bir bölümü kısıtlı (abonelik); inceleyiciye giriş kodu verilir, metni proje dosyalarında.
 - İçerik derecelendirme: tür oyun; şiddet, korku, cinsellik, küfür, madde, kumar ve kullanıcı içeriği yok; dijital satın alma var.
 - Hedef yaş: 13 ve üstü önerilir. 13 altı seçilirse Google'ın aile kuralları da geçerli olur.
 - Data safety: ses kaydı türü, uygulama işlevi için, isteğe bağlı ve geçici işlenen veri. Ayrıntı `MAGAZA.md` içinde.

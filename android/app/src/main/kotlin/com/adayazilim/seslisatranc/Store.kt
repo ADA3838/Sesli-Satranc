@@ -23,6 +23,15 @@ interface Store {
 
     /** Mağazanın onay ekranını açar. done kişiye söylenecek sonuçla çağrılır; vazgeçildiyse null. */
     fun buy(activity: Activity, done: (String?) -> Unit)
+
+    /** Abonelik satın almayla değil, giriş koduyla mı açık? */
+    val isOpenByCode: Boolean get() = false
+
+    /** Kod doğruysa her şeyi açar. */
+    fun openWithCode(code: String): Boolean = false
+
+    /** Giriş kodunu unutur; bundan sonra yine mağazadaki abonelik geçerlidir. */
+    fun forgetCode() = Unit
 }
 
 /** price: "₺49,99" gibi mağazanın yazdığı fiyat. period ve trial: "P1M" gibi süreler; trial hak yoksa null. */
@@ -70,7 +79,7 @@ class App : Application() {
         /** Deneme sürümünde mağaza yoktur, her şey açıktır. Testler başka bir mağaza verebilir. */
         var createStore: (App) -> Store = {
             val isTrialBuild = it.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-            if (isTrialBuild) OpenStore() else PlayStore(it, it.settings)
+            if (isTrialBuild) OpenStore() else CodeStore(PlayStore(it, it.settings), it.settings)
         }
     }
 }

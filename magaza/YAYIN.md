@@ -6,7 +6,7 @@ Her satırın başında kimin yapacağı yazar: **Sahip** (hesap sahibi: giriş,
 ## A. Şimdi yapılabilenler (Mac)
 
 27 Aralık 2026'da 1'den 6'ya kadar olan adımlar Mac'te yapıldı: simülatör denetimi 3'te 3, 12 görüntü, 16 KB için
-derlenen Stockfish (16 KB bellekli bir aygıtta çalıştırılmadı), imzalı Android paketi 1.0 (5). Aynı gece App Store
+derlenen Stockfish (16 KB bellekli bir aygıtta çalıştırılmadı), imzalı Android paketi 1.0 (5; yerine 6 derlenecek, D bölümü). Aynı gece App Store
 kaydı açıldı, numara koda yazıldı, büyük yazı düzeltmesi denetimden geçti ve iPhone paketi (derleme 3) Apple'a yüklendi.
 İncelemeye bir şey gönderilmedi.
 
@@ -83,7 +83,7 @@ bilen biri bir süre daha ulaşabilir; tam silinmesi için GitHub desteğine yaz
    yüklendikten sonra oluşturulabilir.
 4. **Mac:** Abonelik `aylik`, temel plan aylık, 49,99 TL, teklif: yeni müşteriye 1 ay ücretsiz. Etkinleştir.
 5. **Mac:** Mağaza sayfası: metinler, simge, öne çıkan görsel, `gorseller/android` görüntüleri ve seçenek metinleri.
-6. **Sahip:** App content: gizlilik adresi, reklam yok, uygulama erişimi (abonelik gerekir, inceleyene açıklama),
+6. **Sahip:** App content: gizlilik adresi, reklam yok, uygulama erişimi (aşağıdaki giriş kodu),
    içerik derecelendirme, hedef yaş, Data safety. Bilgiler `MAGAZA.md` içinde.
 7. **Mac:** Test and release > Testing > Closed testing: kanal oluştur, ülke olarak Türkiye'yi seç. Sınayanları e-posta listesi
    ya da Google Grubu olarak ekle, geri bildirim adresi `adayazilim00@gmail.com`.
@@ -110,6 +110,23 @@ bilen biri bir süre daha ulaşabilir; tam silinmesi için GitHub desteğine yaz
 > Katılmak için şu bağlantıyı aç, katıl, sonra uygulamayı Google Play'den kur: (katılma bağlantısı)
 > Lütfen en az 14 gün katılımdan ayrılma ve uygulamayı birkaç kez kullan. Abonelik ekranı çıkar; deneme listesindeki
 > hesabından ücret alınmaz.
+
+### İnceleyici için giriş kodu
+
+Google, abonelik arkasındaki bölüme inceleyicinin serbestçe girebilmesini ister; yönergeler İngilizce, kod her yerde ve
+her zaman geçerli olmalı. Android 1.0 (6) ile Abonelik ekranının altına "Giriş kodu gir" düğmesi eklendi. Doğru kod
+satın alma olmadan her şeyi açar, abonelik sayılmaz ve aynı ekrandan kaldırılır.
+
+- Kod depoda, geçmişte ve pakette yazmaz: `CodeStore.kt` yalnız SHA-256 özetini tutar. Kodu depoya, commit iletisine ya da
+  sürüm notuna yazma. Kod ve Play formunun metni sahibin proje dosyalarında, `Play inceleyici girisi.md` içinde.
+- Kod sızarsa: yeni rastgele 20 karakter üret (I, L, O, 0 ve 1 kullanma), özetini `CodeStore.HASH` yap, sürüm numarasını
+  artır, formu yenile. Eski kodla açılmış telefonlar güncellemeyle kapanır.
+- **Mac:** 1.0 (5) taslakta duruyordu ve bu kodu tanımaz. `git pull`, sonra `android/yayin-derle.sh`; çıkan 1.0 (6)
+  dosyası kapalı test taslağındaki 5'in yerine, sahibin onayıyla konur.
+- **Mac:** Yüklemeden önce emülatörde mağaza derlemesi denenir: `./gradlew :app:assembleRelease`,
+  `adb install -r app/build/outputs/apk/release/app-release.apk`. Deneme (debug) derlemesinde her şey açık olduğu için
+  düğme görünmez. Yanlış kod açmamalı, doğru kod açmalı, sonra "beyaz", "bir", "Edirne dört" yazınca Stockfish yanıt
+  vermeli; uygulama kapatılıp açılınca da açık kalmalı.
 
 ## E. Açık riskler
 

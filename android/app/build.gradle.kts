@@ -1,3 +1,6 @@
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -54,7 +57,7 @@ tasks.register("stockfishDenetle") {
     val dosya = file("src/main/jniLibs/arm64-v8a/libstockfish.so")
     inputs.file(dosya)
     doLast {
-        val b = java.nio.ByteBuffer.wrap(dosya.inputStream().use { it.readNBytes(4096) }).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val b = ByteBuffer.wrap(dosya.inputStream().use { it.readNBytes(4096) }).order(ByteOrder.LITTLE_ENDIAN)
         val bas = b.getLong(32).toInt()
         val uygun = (0 until b.getShort(56)).all { i ->
             val p = bas + i * b.getShort(54)

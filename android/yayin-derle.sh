@@ -9,6 +9,6 @@ aab="$PWD/app/build/outputs/bundle/release/app-release.aab"
 # Dosyada geliştirme imzası ya da imzasızlık kalmasın.
 imza="$(keytool -printcert -jarfile "$aab")"
 echo "$imza" | grep -q "CN=Ada Yazilim" || { echo "DURDU: dosya yükleme anahtarıyla imzalı değil."; exit 1; }
-unzip -l "$aab" | grep -q "lib/arm64-v8a/libstockfish.so" || { echo "DURDU: Stockfish dosyası yok."; exit 1; }
+unzip -l "$aab" | grep "lib/arm64-v8a/libstockfish.so" >/dev/null || { echo "DURDU: Stockfish dosyası yok."; exit 1; }
 echo "Hazır, gönderilmedi: $aab"
 grep -E "versionCode|versionName" app/build.gradle.kts

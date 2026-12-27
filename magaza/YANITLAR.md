@@ -21,7 +21,7 @@ Bütün sorularda "Hayır" ya da "Yok".
 - Cinsellik ve çıplaklık: yok.
 - Şiddet: çizgi film şiddeti, gerçekçi şiddet ve silah yok. Taş almak yalnız bir satranç hamlesidir.
 - Şans oyunları: kumar, kumar benzeri oyun, yarışma ve ganimet kutusu yok. Rakip yalnız bilgisayardır, sıralama ve ödül yoktur.
-- Yaşı elle yükseltme: gerek yok. Çocuklara özel (Made for Kids) bölümü: hayır.
+- Son adımda (Age Categories and Override) "Not Applicable": yaşı elle yükseltmek ya da Çocuklar bölümüne girmek gerekmiyor.
 
 ## 3. App Store: içerik hakları (App Information, Content Rights)
 

@@ -6,9 +6,9 @@ Her satırın başında kimin yapacağı yazar: **Sahip** (hesap sahibi: giriş,
 ## A. Şimdi yapılabilenler (Mac)
 
 27 Aralık 2026'da 1'den 6'ya kadar olan adımlar Mac'te yapıldı: simülatör denetimi 3'te 3, 12 görüntü, 16 KB için
-derlenen Stockfish (16 KB bellekli bir aygıtta çalıştırılmadı), imzalı Android paketi 1.0 (5). iPhone paketi App Store
-numarasını bekliyor (C bölümü). Büyük yazı düzeltmesi (tahta taşları, Kapat ve Vazgeç) bundan sonra yazıldı: iPhone
-paketinden önce `iphone/denetle.sh` yeniden çalışır. Titreşim satırı iPhone'un kendi anahtarıdır, yazısı ayara uyar.
+derlenen Stockfish (16 KB bellekli bir aygıtta çalıştırılmadı), imzalı Android paketi 1.0 (5). Aynı gece App Store
+kaydı açıldı, numara koda yazıldı, büyük yazı düzeltmesi denetimden geçti ve iPhone paketi (derleme 3) Apple'a yüklendi.
+İncelemeye bir şey gönderilmedi.
 
 1. **Mac:** `git pull` ile `yayin-hazirligi` dalını al.
 2. **Mac:** `iphone/denetle.sh`. Mağaza derlemesini simülatörde dener: ilk açılış ve izinler; aboneliksiz oyun başlamaması;
@@ -39,15 +39,27 @@ Bu yüzden depo **ilk sınayan uygulamayı almadan hemen önce** açılır.
 Geçmiş 26 Aralık 2026'da tarandı: anahtar, parola, imza dosyası, takım kimliği ya da kişisel yol yok. Tek e-posta,
 uygulamada da yazan iletişim adresi. Açmadan önce yeni commit'ler için yeniden bakılır.
 
-**Açmadan önce:** Mac'ten gönderilen commit'in yazar satırında sahibin kişisel e-postası var; depo açılınca herkes görür.
-Mac'te bu depo için `git config user.email` GitHub'ın verdiği `noreply` adresi yapılır (GitHub > Settings > Emails),
-`main` dalına o commit'ler bu adresle yeniden yazılıp alınır. `git log --all --format=%ae` çıktısında kişisel adres kalmamalı.
+**Açmadan önce:** Mac'ten gönderilen commit'lerin yazar satırında sahibin kişisel e-postası var; depo açılınca herkes görür.
+Aşağıdakiler 27 Aralık 2026'da bir kopyada denendi: dosyalar aynı kaldı, kişisel adres kalmadı. Yayın dalının eski hâlini
+sildiği için **onayla** ve ancak bütün işler gönderildikten sonra yapılır.
+
+```bash
+git config user.name ADA3838
+git config user.email 295563191+ADA3838@users.noreply.github.com
+git fetch origin && git checkout yayin-hazirligi && git merge --ff-only origin/yayin-hazirligi
+git rebase 3f79ea8 --exec 'case "$(git log -1 --format=%ae)" in *@gmail.com) git commit -q --amend --no-edit --reset-author;; esac'
+git diff --quiet origin/yayin-hazirligi && echo "dosyalar aynı"
+git log --format='%ae%n%ce' | sort -u   # yalnız noreply adresleri kalmalı
+```
+
+Sonra `main` bu dalla ileri sarılıp gönderilir, GitHub'daki eski `yayin-hazirligi` dalı silinir. Eski commit'e numarasını
+bilen biri bir süre daha ulaşabilir; tam silinmesi için GitHub desteğine yazmak gerekir.
 
 ## C. App Store
 
 1. **Sahip:** App Store Connect'e giriş. Business bölümünde Paid Apps sözleşmesi, banka ve vergi bilgisi "Active" olmalı;
    değilse abonelik satılamaz. AB'de satılacaksa tacir (DSA) durumu bildirilmiş olmalı.
-2. **Onay, Mac:** Yeni uygulama kaydı: iOS, "Sesli Satranç", Türkçe, `com.adayazilim.seslisatranc`, SKU `sesli-satranc`.
+2. **Onay, Mac (27 Aralık 2026, yapıldı):** Yeni uygulama kaydı: iOS, "Sesli Satranç", Türkçe, `com.adayazilim.seslisatranc`, SKU `sesli-satranc`.
    Ad başkasındaysa burada belli olur.
 3. **Mac:** Verilen numarayı `iphone/SesliSatranc/Pages.swift` içindeki `appID`'ye yaz, depoya gönder.
 4. **Mac:** Abonelik grubu ve aboneliği `MAGAZA.md` tablosuna göre taslak olarak gir: fiyat, ilk ay ücretsiz teklif,
@@ -57,7 +69,7 @@ Mac'te bu depo için `git config user.email` GitHub'ın verdiği `noreply` adres
 6. **Onay, Mac:** Çıkan `.ipa` dosyasını yükle (Transporter ya da `xcrun altool --upload-app`).
 7. **Mac:** Metinleri, görüntüleri, destek ve gizlilik adresini, inceleme notunu gir. Aboneliği 1.0 sürümüne ekle:
    ilk abonelik uygulamayla birlikte incelenir.
-8. **Sahip:** Beyanlar: uygulama gizliliği, yaş sınırı soruları, şifreleme sorusu, içerik hakları. Bilgiler `MAGAZA.md` içinde.
+8. **Sahip:** Beyanlar: uygulama gizliliği, yaş sınırı soruları, şifreleme sorusu, içerik hakları. Önerilen yanıtlar `YANITLAR.md` içinde.
 9. **Sahip (önerilir):** TestFlight'tan kurup denemeyi başlatmak. TestFlight'ta satın almadan para alınmaz.
 10. **Onay:** Add for Review, Submit.
 
